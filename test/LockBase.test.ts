@@ -41,6 +41,8 @@ describe('LockBase and Util', () => {
       super("Key");
     }
 
+    protected get _lockId() { return 'tekitou'; }
+
     protected override get _logger() { return console as unknown as Required<LogProvider> };
     protected override get _config() { return FileLock.defaultConfig as Required<FileLockConfig>; };
 

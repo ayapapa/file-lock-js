@@ -17,16 +17,21 @@
 - [LockError](classes/LockError.md)
 - [PendingLocksExceeded](classes/PendingLocksExceeded.md)
 - [QueueManager](classes/QueueManager.md)
+- [QueueMaxRequestsExceeded](classes/QueueMaxRequestsExceeded.md)
+- [QueueWaitTimeout](classes/QueueWaitTimeout.md)
 - [ReleaseFailed](classes/ReleaseFailed.md)
 - [TTLExceeded](classes/TTLExceeded.md)
 
 ## Interfaces
 
+- [FileLockClass](interfaces/FileLockClass.md)
 - [FileLockConfig](interfaces/FileLockConfig.md)
-- [FileLockInterface](interfaces/FileLockInterface.md)
+- [FileLockHistoryInfo](interfaces/FileLockHistoryInfo.md)
 - [FileLockOptions](interfaces/FileLockOptions.md)
 - [LockMonitor](interfaces/LockMonitor.md)
 - [QueueMgrConfig](interfaces/QueueMgrConfig.md)
+- [QueueRequest](interfaces/QueueRequest.md)
+- [TimerInfo](interfaces/TimerInfo.md)
 
 ## Type Aliases
 
@@ -36,12 +41,17 @@
 - [LockErrorProps](type-aliases/LockErrorProps.md)
 - [LogProvider](type-aliases/LogProvider.md)
 - [MaybePromise](type-aliases/MaybePromise.md)
-- [Queue](type-aliases/Queue.md)
 - [QueueTask](type-aliases/QueueTask.md)
+- [QueueType](type-aliases/QueueType.md)
 
 ## Variables
 
+- [defaultQueueManager](variables/defaultQueueManager.md)
 - [FileLock](variables/FileLock.md)
+
+## Functions
+
+- [createFileLock](functions/createFileLock.md)
 
 ## References
 

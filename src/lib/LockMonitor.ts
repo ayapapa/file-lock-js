@@ -1,9 +1,14 @@
-/** Monitoring object passed to the callback function executed after acquiring the lock. */
+/** 
+ * Monitoring object passed to the callback function executed after acquiring the lock. 
+ * 
+ * This is shared between a lock invoked within a top-level and any nested locks.
+ * Consequently, if a nested lock is interrupted for any reason, this can be detected by the parent lock.
+ */
 export interface Monitor {
   /** Whether the operation was cancelled. */
   cancelled: boolean;
 
-  /** The reason for cancellation determined by FileLock. */
+  /** Short description of the reason for cancellation determined by FileLock. */
   reason?: string;
 
   /**

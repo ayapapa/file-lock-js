@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { getLockMeta, getLockMetaPath, removeLockFiles, setLockMeta, sleepAsync, TestLock  } from './FileLockTestCommon.ts';
 import { AlreadyLocked, type FileLockConfig, DeadlockDetected, FileLock, FileLockError, LockDirectoryCreationFailed, 
   LockDirectoryStatFailed, LockError, InvalidConfiguration, InvalidOptions, LockCompromised, PendingLocksExceeded, 
-  QueueManager, QueueWaitTimeout, ReleaseFailed, TTLExceeded, type LockMonitor } from '../src/index.ts';
+  QueueManager, /*QueueWaitTimeout, */ReleaseFailed, TTLExceeded, type LockMonitor } from '../src/index.ts';
 
 let orgConfig: FileLockConfig;
 beforeEach(() => {
@@ -94,7 +94,7 @@ describe('FileLockError', () => {
         code: 'EALREADYLOCKED',
         key,
         reason: "ExistingLock",
-        message: "The `lock file` already exists.",
+        message: "Failed to acquire the lock because the 'testKey' is already locked.",
       });
     }
     finally {
@@ -598,11 +598,16 @@ describe('FileLockError', () => {
       await Promise.all(pr);
     }
     catch (err) {
-      expect(err).instanceOf(QueueWaitTimeout);
+      expect(err).instanceOf(AlreadyLocked);
       expect(err).toMatchObject({
-        code: "EQUEUETIMEOUT",
+        code: "EALREADYLOCKED",
         key,
-        message: "Queue wait timeout.",
+        message: "Failed to acquire the lock because the 'timout_in_queue' is already locked.",
+        cause: {
+          code: "EQUEUETIMEOUT",
+          key,
+          message: "Queue wait timeout.",
+        }
       })
     }
   });

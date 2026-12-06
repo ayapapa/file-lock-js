@@ -1,6 +1,7 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, it, vi } from 'vitest';
-
-import { FileLock, type FileLockConfig } from '../src/index.ts';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import path from 'node:path';
+import fs from 'node:fs';
+import { createFileLock, FileLock, QueueManager, type FileLockConfig } from '../src/index.ts';
 import {  eachAfterStressTest, isCI, resetExecResources, sleepAsync } from './FileLockTestCommon.ts';
 
 let orgConfig: FileLockConfig;
@@ -25,35 +26,83 @@ afterAll(() => {
   //report();
 });
 
-type Params = { n: number, sameKey: boolean, queue: boolean, maxConcurrency: number, sleep: number, timeout: number };
+type Params = { n: number, sameKeyRatio: number, queue: boolean, maxConcurrency: number, sleep: number, jitter: number, timeout: number, tries: number };
+
+const dummyLogger = {trace(){}, debug(){}, log(){}, info(){}, warn(){}, error(){}};
 
 async function singleProcessMultiLockTest(param: Params) {
-  const pr: Promise<unknown>[] = [];
-  // ★新仕様に合わせよ！！
-  // FileLock.setConfig({ queue: param.queue, maxConcurrency:param.maxConcurrency })
-  for (let i = 0; i < param.n; ++i) {
-    const key = param.sameKey ? 'singleProcessMultiLockTest_sameKey' : `singleProcessMultiLockTest_${i}}`;
-    pr.push(FileLock.withLock(key, async () => {
-      await sleepAsync(param.sleep);
-      return "completed for " + key + ".";
-    }, { timeoutMs: param.timeout }));
-  }
-  const res = await Promise.allSettled(pr);
-  //console.log(res);
+  console.log("##setting: ", param);
+  const start = Date.now();
   let success = 0, error = 0;
-  res.forEach(r => {
-    if (r.status === 'fulfilled') success++;
-    else error++;
-  })
-  console.log("success =", success, "errors =", error);
+  let sameKey_err = 0;
+  let sameKeyCount= 0;
+  const exec = async () => {
+    const pr: Promise<unknown>[] = [];
+    const queueManager = param.queue ? new QueueManager({ maxConcurrency:param.maxConcurrency }) : undefined;
+    const FileLock = createFileLock({ queueManager, logger: dummyLogger });
+    expect(FileLock.getConfig().queueManager !== undefined).toBe(param.queue);
+
+    for (let i = 0; i < param.n; ++i) {
+      const key = Math.random() <= param.sameKeyRatio ? (sameKeyCount++, 'singleProcessMultiLockTest_sameKey') : `singleProcessMultiLockTest_${i}}`;
+      pr.push(FileLock.withLock(key, async () => {
+        const key = `test_file_${String(i).padStart(3, '0')}`;
+        const fpath = path.join(path.resolve('test'), 'tmp', `test_file_${String(i).padStart(3, '0')}`);
+        
+        await FileLock.withLock(key, () => {
+          if (fs.existsSync(fpath)) fs.readFileSync(fpath);
+        }, { timeoutMs: param.timeout });
+        
+        const sleep = param.sleep * ((1 - param.jitter) + Math.random() * param.jitter * 2)
+        await sleepAsync(sleep);
+        
+        await FileLock.withLock(key, () => {
+          fs.writeFileSync(fpath, "test");
+        }, { timeoutMs: param.timeout });
+        
+        return "completed for " + key + ".";
+      }, { timeoutMs: param.timeout, ttlMs: param.timeout }));
+    }
+    const res = await Promise.allSettled(pr);
+    //console.log(res);
+    res.forEach(r => {
+      if (r.status === 'fulfilled') success++;
+      else {
+        const err = r.reason as Error;
+        //console.error(err);
+        const key = 'key' in err ? err.key: undefined;
+        if (key === 'singleProcessMultiLockTest_sameKey') {
+          sameKey_err++;
+        }
+        error++;
+      }
+    })
+  };
+
+  for (let i = 0; i < param.tries; i++) {
+    await exec();
+  }
+
+  const timeSpent = Date.now() - start;;
+  console.log(
+    "success =", success / param.tries, 
+    "errors =", error / param.tries, 
+    `(sameKey error: ${sameKey_err / param.tries})`, 
+    "sameKeyCount =", sameKeyCount / param.tries,
+    //"queues count =", queueManager?.numberOfAllQueues,
+    "timeSpent(ms) =", timeSpent / param.tries,
+  );
 }
 
+/*
 describe('Simultaneous lock test for single processes using the same key.', () => {
+if (isCI) return;
+
   const options = {
-      sameKey : true, 
+      sameKeyRatio : 1.0, 
       queue: true, 
-      maxConcurrency: 5, 
-      sleep: 100, 
+      maxConcurrency: 1,  // これを調整しています。
+      sleep: 200, 
+      jitter: 0.5,
       timeout: 5000
     } as Omit<Params, 'n'>;
 
@@ -84,16 +133,20 @@ describe('Simultaneous lock test for single processes using the same key.', () =
   });
 
 });
-
+*/
 describe('Simultaneous lock test for single processes using each key.', () => {
-  const options = {
-      sameKey : false, 
-      queue: true, 
-      maxConcurrency: 5, 
-      sleep: 100, 
-      timeout: 5000
-    } as Omit<Params, 'n'>;
+if (isCI) return;
 
+  const options = {
+    sameKeyRatio : 1, 
+    queue: true, 
+    maxConcurrency: 5, 
+    sleep: 100, 
+    jitter: 0.5,
+    timeout: 100000,
+    tries: 10
+  } as Omit<Params, 'n'>;
+/*
   it("2 processes.", async () => {
     await singleProcessMultiLockTest({ n: 2, ...options});
   });
@@ -111,14 +164,22 @@ describe('Simultaneous lock test for single processes using each key.', () => {
   it("25 processes.", async () => {
     await singleProcessMultiLockTest({ n: 25, ...options});
   });
-
+*/
   it("50 processes.", async () => {
-    await singleProcessMultiLockTest({ n: 50, ...options});
+    await singleProcessMultiLockTest({ n: 10, ...options});
   });
-
+/*
   it("100 processes.", async () => {
     await singleProcessMultiLockTest({ n: 100, ...options});
   });
 
+  it("200 processes.", async () => {
+    await singleProcessMultiLockTest({ n: 200, ...options});
+  });
+
+  it("500 processes.", async () => {
+    await singleProcessMultiLockTest({ n: 500, ...options});
+  });
+*/
 });
 

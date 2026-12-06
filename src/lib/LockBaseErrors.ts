@@ -166,14 +166,14 @@ export class ReleaseFailed extends LockError {
 };
 
 /**
- * An error that occurs when the maximum number of concurrent lock requests is exceeded.
+ * An error that occurs when the maximum number of all lock requests, including those currently being processed. 
  */
 export class PendingLocksExceeded extends LockError {
   /**
    * Constructor.
    * @param msg   Error message.
    * @param params  Parameters.
-   * - maxPending: `number`  Specified max number of lock requests allowed at a time. 
+   * - maxRequests: `number`  Specified max number of lock requests allowed at a time. 
    * - props: `LockErrorProps`  Additional properties. 
    */
   constructor(msg?: string, params?: { maxPending: number, key: string, props?: LockErrorProps }) {

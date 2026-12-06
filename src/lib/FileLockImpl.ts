@@ -448,7 +448,21 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
       return FileLockImpl._config;
     }
 
-    /**
+  /** 
+   * @internal
+   * Get the lock ID.
+   * 
+   * @returns Lock ID.
+   */
+  protected override  get _lockId(): string {
+    // ロックファイルパスを利用する
+    // ただし、Windows環境では大文字小文字の区別が無いため、全て大文字に偏見したもの返す。
+    const p = this.#filePath;
+    // v8 ignore next line
+    return process.platform === 'win32' ? p.toUpperCase() : p;
+  }
+
+  /**
      * @internal
      * Heartbeat timer id 
      */
@@ -468,16 +482,6 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
 
     /**
      * @internal
-     * Creates a FileLock instance.
-     * @param {string}  key Locking key.
-     */
-    private constructor(key: string) {
-      super(key);
-      FileLockImpl.#initialize(/*true*/);
-    }
-
-    /**
-     * @internal
      */
     protected get _isALiveHeartbeatTimer() {
       return this.#heartbeatTimer != null;
@@ -490,6 +494,16 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
     protected override get _logger(): Required<LogProvider> {
       ENSURE_DEBUG(FileLockImpl.#config.logger.fatal != null, 'logger ha no fatal-method.', FileLockError, { code: 'EINVAL' });
       return FileLockImpl.#config.logger as Required<LogProvider>;
+    }
+
+    /**
+     * @internal
+     * Creates a FileLock instance.
+     * @param {string}  key Locking key.
+     */
+    private constructor(key: string) {
+      super(key);
+      FileLockImpl.#initialize(/*true*/);
     }
 
     /**
@@ -574,6 +588,14 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
 
     /**
      * @internal
+     */
+    /*
+    protected override _getQueueId(options: AllOptions): string {
+      return options._filePath;
+    }
+    */
+    /**
+     * @internal
      * Increment lock counter.
      * @param options   Lock options.
      */
@@ -605,6 +627,14 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
       return super._onError(err, operation, options, codeIfNon);
     }
 
+    get #encodedKey() {
+      return this._key.replace(/[<>:/\\|?*]/g, () => '_').replace(/"/g, () => '');
+    }
+
+    get #filePath() {
+      return path.join(FileLockImpl.#lockDir, this.#encodedKey + '.json');
+    }
+
     /**
      * @internal
      * Make advance preparations.
@@ -616,9 +646,8 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
       // If a lock directory has not been specified, it is determined here.
       if (FileLockImpl.#config.lockDirectory == null)
         FileLockImpl.#config.lockDirectory = dirPath;
-      const encodedKey    = this._key.replace(/[<>:/\\|?*]/g, () => '_').replace(/"/g, () => '');
-      options._filePath   = path.join(dirPath, encodedKey + '.json');
-      options._sharerDir  = path.join(dirPath, encodedKey + '.sharer');
+      options._filePath   = this.#filePath;
+      options._sharerDir  = path.join(dirPath, this.#encodedKey + '.sharer');
       /*
       options._contextId  = options._filePath;  // Use the file path as the context ID 
                                                 // to avoid issues caused by changes 

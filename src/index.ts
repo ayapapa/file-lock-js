@@ -7,7 +7,8 @@
 	import { type FileLockOptions } from './lib/FileLockOptions.ts';
 	import { type FileLockConfig } from './lib/FileLockConfig.ts';
 	import { type Monitor as LockMonitor } from './lib/LockMonitor.ts';
-	import { QueueManager, QueueMaxPendingExceeded, type Queue, type QueueMgrConfig, type QueueTask } from './lib/QueueManager.ts';
+	import { QueueManager, QueueMaxRequestsExceeded, /*type Queue, */type QueueMgrConfig, type QueueRequest, type QueueTask, type QueueType, type TimerInfo } from './lib/QueueManager.ts';
+	import { type HistoryInfo as FileLockHistoryInfo } from './lib/FileLockImpl.ts';
 	export {
 		createFileLock,
 		defaultQueueManager,
@@ -23,7 +24,7 @@
 		LockError,
 		PendingLocksExceeded,
 		QueueManager,
-		QueueMaxPendingExceeded,
+		QueueMaxRequestsExceeded,
 		QueueWaitTimeout,
 		ReleaseFailed,
 		TTLExceeded,
@@ -31,14 +32,18 @@
 		type FileLockClass,
 		type FileLockConfig,
 		type FileLockErrorCode,
+		type FileLockHistoryInfo,
 		type FileLockOptions,
 		type LockErrorCode,
 		type LockErrorProps,
 		type LockMonitor,
 		type LogProvider,
 		type MaybePromise,
-		type Queue,
+		//type Queue,
 		type QueueMgrConfig,
+		type QueueRequest,
 		type QueueTask,
+		type QueueType,
+		type TimerInfo,
 	}
 	export default FileLock;

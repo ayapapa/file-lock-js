@@ -6,9 +6,9 @@
 
 # Class: PendingLocksExceeded
 
-Defined in: [src/lib/LockBaseErrors.ts:171](https://github.com/ayapapa/file-lock-js/blob/87736ff46f2aa40d20ed6dacac3b8eebf19ba03e/src/lib/LockBaseErrors.ts#L171)
+Defined in: [src/lib/LockBaseErrors.ts:171](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/LockBaseErrors.ts#L171)
 
-An error that occurs when the maximum number of concurrent lock requests is exceeded.
+An error that occurs when the maximum number of all lock requests, including those currently being processed.
 
 ## Extends
 
@@ -20,7 +20,7 @@ An error that occurs when the maximum number of concurrent lock requests is exce
 
 > **new PendingLocksExceeded**(`msg?`, `params?`): `PendingLocksExceeded`
 
-Defined in: [src/lib/LockBaseErrors.ts:179](https://github.com/ayapapa/file-lock-js/blob/87736ff46f2aa40d20ed6dacac3b8eebf19ba03e/src/lib/LockBaseErrors.ts#L179)
+Defined in: [src/lib/LockBaseErrors.ts:179](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/LockBaseErrors.ts#L179)
 
 Constructor.
 
@@ -35,7 +35,7 @@ Error message.
 ##### params?
 
 Parameters.
-- maxPending: `number`  Specified max number of lock requests allowed at a time. 
+- maxRequests: `number`  Specified max number of lock requests allowed at a time. 
 - props: `LockErrorProps`  Additional properties.
 
 ###### key
@@ -76,7 +76,7 @@ Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:26
 
 > **code**: `string` = `'ELOCK'`
 
-Defined in: [src/lib/LockBaseErrors.ts:12](https://github.com/ayapapa/file-lock-js/blob/87736ff46f2aa40d20ed6dacac3b8eebf19ba03e/src/lib/LockBaseErrors.ts#L12)
+Defined in: [src/lib/LockBaseErrors.ts:12](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/LockBaseErrors.ts#L12)
 
 #### Inherited from
 

@@ -1,14 +1,14 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { onExit } from 'signal-exit';
-import Contracts, { ENSURE_DEBUG, REQUIRE, REQUIRE_DEBUG } from './Contracts.ts';
-import { DeadlockDetected, InvalidConfiguration, LockError, PendingLocksExceeded, QueueWaitTimeout, TTLExceeded } from './LockBaseErrors.ts';
+import Contracts, { REQUIRE, REQUIRE_DEBUG } from './Contracts.ts';
+import { AlreadyLocked, DeadlockDetected, InvalidConfiguration, LockError, PendingLocksExceeded, QueueWaitTimeout, TTLExceeded } from './LockBaseErrors.ts';
 import { type AllOptions } from './AllOptions.ts';
 import { type LockBaseOptions } from './LockBaseOptions.ts';
 import { type LockBaseInternalState } from './LockBaseInternalState.ts'
 import { type LockBaseConfig, type LogProvider } from './LockBaseConfig.ts'
-import { checkValuesType, includesAllKeysOf/*, isEqualObjectType*/ } from './Util.ts';
+import { checkValuesType, includesAllKeysOf } from './Util.ts';
 import { type Monitor } from './LockMonitor.ts';
-import { QueueManager, QueueMaxPendingExceeded, type Queue, type QueueTask, type TimerInfo } from './QueueManager.ts';
+import { QueueManager, QueueMaxRequestsExceeded, type QueueRequest, type TimerInfo } from './QueueManager.ts';
 
 export type LockBaseRequiredConfig = Required<Omit<LockBaseConfig, 'logger'>> & { logger: Required<LogProvider> };
 /**
@@ -18,9 +18,9 @@ export type LockBaseRequiredOptions = Required<Pick<LockBaseOptions, 'timeoutMs'
 
 /**
  * A default queue manager common to the process. 
- * Configuration is { maxConcurrency: 5, maxPending: 500 }.
+ * Configuration is { maxConcurrency: 5, maxRequests: 500 }.
  */
-export const defaultQueueManager = new QueueManager({ maxConcurrency: 5, maxPending: 500 });
+export const defaultQueueManager = new QueueManager({ maxConcurrency: 5, maxRequests: 500 });
 
 /**
  * @internal
@@ -64,15 +64,24 @@ export type CallbackOnLock<T> = (monitor: Monitor) => MaybePromise<T>;
 /** 
  * @internal
  * Value of ReentrantContext.
- */
-type HeldLockValue = { queueId: unknown, monitor: Monitor };
+ */ //★★★queeuIdはコンテキストには、不要かもしれない。　以前、並列キュー＝＝＝受付キューだったとき、空いているところを探すために、追加しもの
+ // 従って、これを消すならば、単にSetで良い！（最初の実装に戻る感じです。）
+type HeldLockValue = { queueId: string/*, monitor: Monitor*/ };
 
 /** 
+ * ★★　名前変更せよ！　リエントラントではなく、単に、コンテキスト情報である。
  * @internal
  * Context object for reentrancy lock detection.
  */
 interface ReentrantContext  {
-  /** Set of reentrant context ids */
+  /** Context id. */
+  id: string;
+  /** Monitor for the context. */
+  monitor: Monitor;
+  /** 
+   * Set of lock ids in this context.
+   * key: `string` Specify lock-id.
+   */
   heldLocks: Map<string, HeldLockValue>;
 }
 
@@ -115,16 +124,16 @@ function _copyConfig<T extends LockBaseConfig>(config: T, publicUse: boolean): T
   let lg = logger;
   if (publicUse) {
     queueManager && (qm = {
-      maxConcurrency: queueManager.maxConcurrency,
-      maxPending: queueManager.maxPending,
-      numberOfAllEntries: queueManager.numberOfAllEntries,
-      numberOfPending: queueManager.numberOfPending,
-      numberOfRunning: queueManager.numberOfRunning,
-      numberOfAllQueues: queueManager.numberOfAllQueues,
-      numberOfQueues: queueManager.numberOfQueues,
-      numberOfDedicatedQueues: queueManager.numberOfDedicatedQueues,
-      enqueue: async (task: QueueTask<T>, timerInfo: TimerInfo) => { return queueManager.enqueue<T>(task, timerInfo); },
-      getCandidates: () => { return queueManager.getCandidates(); },
+      get maxConcurrency() { return queueManager.maxConcurrency },
+      get maxRequests() { return queueManager.maxRequests },
+      get numberOfRequests() { return queueManager.numberOfRequests },
+      get numberOfUnprocessed() { return queueManager.numberOfUnprocessed },
+      get numberOfRunning() { return queueManager.numberOfRunning },
+      get numberOfQueues() { return queueManager.numberOfQueues },
+      get numberOfQueued() { return queueManager.numberOfQueued },
+      get numberOfWaiting() { return queueManager.numberOfWaiting },
+      enqueue: async (req: QueueRequest<T>, timerInfo: TimerInfo) => { return queueManager.enqueue<T>(req, timerInfo); },
+      //getCandidates: () => { return queueManager.getCandidates(); },
     } as unknown as QueueManager);
     logger && (lg = {
       trace: (...args: unknown[]) => logger.trace(...args),
@@ -179,7 +188,7 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
    * Number of queues.
    */
   public static get numberOfQueues(): number {
-    return this._config.queueManager?.numberOfAllQueues ?? 0;
+    return this._config.queueManager?.numberOfQueues ?? 0;
   }
   
   /** 
@@ -273,8 +282,8 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
     }
     if (config.queueManager) {
       REQUIRE(includesAllKeysOf(config.queueManager, [
-        'maxConcurrency', 'maxPending', 'numberOfAllEntries', 'numberOfPending', 'numberOfRunning', 
-        'numberOfAllQueues', 'numberOfQueues', 'numberOfDedicatedQueues', 'enqueue', 'getCandidates'
+        'maxConcurrency', 'maxRequests', 'numberOfRequests', 'numberOfUnprocessed', 'numberOfRunning', 
+        'numberOfQueues', 'enqueue', 'numberOfQueued', 'numberOfWaiting'
       ]), msg, InvalidConfiguration, {
         name: 'queueManager'
       });
@@ -455,6 +464,14 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
     return this._config._debug;
   }
 
+  /** 
+   * @internal
+   * @abstract
+   * Get the lock ID.
+   * @returns Lock ID.
+   */
+  protected abstract get _lockId(): string;
+
   /**
    * @internal
    * @abstract
@@ -507,7 +524,7 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
    */
   protected _prepare(options: AllOptions<O, I>): void {
     this.#newMonitor(options);
-    options._contextId  = this.#key; 
+    options._lockId  = this._lockId;
     options._sharerId = crypto.randomUUID();
     // Note: This ID is a unique identifier assigned to each lock request.
     // If the lock is successfully acquired via the request (i.e., the key is not currently locked),
@@ -553,7 +570,7 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
       const rc = this.#getReentrantContext();
       if (!rc) {
         // Since there is no context for reentrancy lock detection yet, I will create a new context and call `withLock` again within it.
-        return this.#runInNewContext<T>(async () => whithLockInContext());
+        return this.#runInNewContext<T>(/*async () => */whithLockInContext/*()*/, options);
       }
 
       // Re-entry lock check.
@@ -585,10 +602,11 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
           options,
         );
       };
-      const queue = this.#selectQueue(options);
-      return queue === undefined
+      //const queue = this.#selectQueue(options);
+      //return queue === undefined
+      return this._config.queueManager === undefined
       ? exec()
-      : this.#enqueue(queue, exec, options)
+      : this.#enqueue(exec, options)
     }
 
     return whithLockInContext();
@@ -596,11 +614,26 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
 
   /**
    * @internal
+   */
+  #getQueueId(options: AllOptions<O, I>): string {
+    return options._lockId;
+  }
+
+  /**
+   * @internal
    * Add a lock request (callback) to the queue. 
    */
-  async #enqueue<T>(queue: Queue, cb: () => Promise<T>, options: AllOptions<O, I>): Promise<T> {
+  async #enqueue<T>(cb: () => Promise<T>, options: AllOptions<O, I>): Promise<T> {
+    REQUIRE_DEBUG(this._config.queueManager !== undefined, 'queueManager is undefined!', LockError, { code: 'EINVAL' });
+    options._queueId = this.#getQueueId(options);
     try {
-      return await queue.enqueue<T>(cb, {
+      return await this._config.queueManager!.enqueue<T>({
+        id: options._sharerId,
+        contextId: options._contextId, // ★★★　見直し
+        queueId: options._queueId,
+        task: cb,
+        type: this.#isNested ? 'nested' : 'regular',
+      }, {
         timeout: options.timeoutMs,
         reason: new QueueWaitTimeout(undefined, {
           timeoutMs: options.timeoutMs,
@@ -609,16 +642,21 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
       });
     }
     catch (err) {
-      if (err instanceof QueueMaxPendingExceeded) {
+      if (err instanceof QueueMaxRequestsExceeded) {
         throw new PendingLocksExceeded(undefined, {
-          maxPending: err.maxPending,
+          maxPending: err.maxRequests,
           key: this.#key,
           props: { cause: err }
         })
       }
-      else {
-        throw err;
-      }
+      if (err instanceof QueueWaitTimeout) {
+        throw new AlreadyLocked(undefined, {
+          key: this.#key,
+          timeoutMs: options.timeoutMs,
+          props: { cause: err, reason: 'ExistingLock' }
+        })
+      } 
+      throw err;
     }
   }
 
@@ -648,8 +686,19 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
    */
   async #execCallback<T>(onLockFn: CallbackOnLock<T>, options: AllOptions<O, I>): Promise<T> {
     REQUIRE_DEBUG(options._monitor !== undefined, 'options._monitor is undefined!', LockError, { code: 'EINVAL' });
-    const parent = this.#getReentrantContext();
-    REQUIRE_DEBUG(parent !== undefined, 're-entrant context is undefined!', LockError, { code: 'EINVAL' });
+    let context = this.#getReentrantContext();
+    REQUIRE_DEBUG(context !== undefined, 're-entrant context is undefined!', LockError, { code: 'EINVAL' });
+    options._contextId = context!.id;
+    options._monitor = context!.monitor;
+    // 現コンテキスト情報を引き継いぎ、自身のロックIDを追加したコンテキストで、コールバックを実行する
+    if (!context!.heldLocks.has(options._lockId)) {
+      //context!.heldLocks.set(options._lockId, { queueId: options._queueId });
+      context = { id: options._contextId, monitor: options._monitor, heldLocks: new Map(context?.heldLocks) };
+      context.heldLocks.set(options._lockId, { queueId: options._queueId });
+    }
+    // 
+    return LockBase.#als.run(context!, async () => onLockFn(context!.monitor));
+    /*
     let child: ReentrantContext;
     let monitor: Monitor = options._monitor as Monitor; // Type-cast it, as it has already been checked via a precondition.
     const contextId: string = options._contextId;
@@ -664,6 +713,7 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
     }
 
     return LockBase.#als.run(child, async () => onLockFn(monitor));
+    */
   }
 
   /**
@@ -727,11 +777,25 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
 
   /**
    * @internal
+   * Check whether it is nested lock.
+   * @param options   Lock options.
+   */
+  get #isNested(): boolean {
+    REQUIRE_DEBUG(this.#getReentrantContext()?.heldLocks !== undefined, "Lock context is undefined. Maybe a bug.", LockError, { 
+      code: 'EINVAL'
+    }, {
+      name: 'LockContext'
+    });
+    return this.#getReentrantContext()?.heldLocks.size as number > 0;
+  }
+
+  /**
+   * @internal
    * Check whether re-entrant locking is used.
    * @param options   Lock options.
    */
   #isReentry(options: AllOptions<O, I>): boolean {
-    return Boolean(this.#getReentrantContext()?.heldLocks.has(options._contextId));
+    return Boolean(this.#getReentrantContext()?.heldLocks.has(options._lockId));
   }
 
   /**
@@ -782,9 +846,11 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
    * @param {function} fn Callback function to be called within the context.
    * @returns 
    */
-  #runInNewContext<T>(fn: () => unknown): T {
-    const initialContext: ReentrantContext = { heldLocks: new Map<string, HeldLockValue>() };
-    return LockBase.#als.run(initialContext, () => fn()) as T;
+  async #runInNewContext<T>(fn: () => Promise<T>, options: AllOptions<O, I>): Promise<T> {
+    const id = options._contextId = crypto.randomUUID();
+    const monitor = options._monitor;
+    const initialContext: ReentrantContext = { id, monitor, heldLocks: new Map<string, HeldLockValue>() };
+    return LockBase.#als.run(initialContext, async () => fn());
   }
 
   /**
@@ -792,10 +858,12 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
    * Select a queue while checking the context to avoid nested locks. 
    * If no suitable queue can be found among the `regular queue`s, use a `dedicated queue`.
    */
+  /*
   #selectQueue(options: AllOptions): Queue | undefined {
     if (!this._config.queueManager) return undefined;
     let selected = undefined;
     try {
+/*
       const queues = this._config.queueManager.getCandidates();
       const heldLocks = this.#getReentrantContext()?.heldLocks;
       if (heldLocks == null || heldLocks.size === 0)
@@ -806,6 +874,7 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
           return selected = q;
         }
       };
+*
       return selected = this._config.queueManager.getDedicatedQueue(this._key);
     }
     finally {
@@ -815,6 +884,7 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
       options._queueId = selected?.id;
     }
   }
+*/
 
   /**
    * @internal

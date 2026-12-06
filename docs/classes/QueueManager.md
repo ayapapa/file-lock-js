@@ -4,33 +4,36 @@
 
 [@ayapapa-npm/file-lock-js](../api.md) / QueueManager
 
-# Class: QueueManager\<DQID\>
+# Class: QueueManager
 
-Defined in: [src/lib/QueueManager.ts:39](https://github.com/ayapapa/file-lock-js/blob/87736ff46f2aa40d20ed6dacac3b8eebf19ba03e/src/lib/QueueManager.ts#L39)
+Defined in: [src/lib/QueueManager.ts:108](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/QueueManager.ts#L108)
 
 A class that manages lock request queues. 
 
-There are two types of queues: one or more `regular queues` and one or more `dedicated queues`. 
-- `regular queues`:   These are called `regular queue(s)`. These are created and maintained based on 
-the `maxConcurrency` setting passed to the constructor.
-- `dedicated queues`: These are called `dedicated queue(s)`, and are created via `getDedicatedQueue()` 
-whenever a specific (special) queue is required for a particular use case.
+A request is added to the end of the regular queue associated with its request ID, and the entry’s status becomes `queued`.
 
-## Type Parameters
+Entries in each queue are moved to the execution queue one by one, 
+in sequential order (starting from the front), and are added to the end of the execution queue, and the entry’s status is `waiting`.
 
-### DQID
+In the execution queue, the tasks associated with the requests are executed asynchronously, 
+starting from the entry at the front. The number of tasks that can be executed asynchronously 
+at any given time is limited by specified configuration `maxConcurrency` is instantiated, and the entry’s status becomes `running`.
 
-`DQID` = `unknown`
+Once a request task is completed, the request is removed from the queue management system, and the entry’s status becomes `completed`.
 
-キューに格納する項目の型。
+Request entry status: 
+- queued: The number of entries in the regular queue waiting to be moved to the execution queue.
+- waiting: The number of entries in the execution queue waiting for execution to begin.
+- running: The number of entries currently being executed within the execution queue.
+- completed: The number of entries that have completed execution within the execution queue.
 
 ## Constructors
 
 ### Constructor
 
-> **new QueueManager**\<`DQID`\>(`config?`): `QueueManager`\<`DQID`\>
+> **new QueueManager**(`config?`): `QueueManager`
 
-Defined in: [src/lib/QueueManager.ts:66](https://github.com/ayapapa/file-lock-js/blob/87736ff46f2aa40d20ed6dacac3b8eebf19ba03e/src/lib/QueueManager.ts#L66)
+Defined in: [src/lib/QueueManager.ts:177](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/QueueManager.ts#L177)
 
 Constructor
 
@@ -40,21 +43,23 @@ Constructor
 
 [`QueueMgrConfig`](../interfaces/QueueMgrConfig.md) = `...`
 
+Configurations.
+
 #### Returns
 
-`QueueManager`\<`DQID`\>
+`QueueManager`
 
 ## Accessors
 
-### numberOfAllQueues
+### maxConcurrency
 
 #### Get Signature
 
-> **get** **numberOfAllQueues**(): `number`
+> **get** **maxConcurrency**(): `number`
 
-Defined in: [src/lib/QueueManager.ts:51](https://github.com/ayapapa/file-lock-js/blob/87736ff46f2aa40d20ed6dacac3b8eebf19ba03e/src/lib/QueueManager.ts#L51)
+Defined in: [src/lib/QueueManager.ts:116](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/QueueManager.ts#L116)
 
-Get number of all queues.
+Get max concurrency.
 
 ##### Returns
 
@@ -62,15 +67,15 @@ Get number of all queues.
 
 ***
 
-### numberOfDedicatedQueues
+### maxRequests
 
 #### Get Signature
 
-> **get** **numberOfDedicatedQueues**(): `number`
+> **get** **maxRequests**(): `number`
 
-Defined in: [src/lib/QueueManager.ts:61](https://github.com/ayapapa/file-lock-js/blob/87736ff46f2aa40d20ed6dacac3b8eebf19ba03e/src/lib/QueueManager.ts#L61)
+Defined in: [src/lib/QueueManager.ts:119](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/QueueManager.ts#L119)
 
-Get number of dedicated queues.
+Get the maximum number of all requests, including those currently being executed.
 
 ##### Returns
 
@@ -78,15 +83,15 @@ Get number of dedicated queues.
 
 ***
 
-### numberOfPending
+### numberOfQueued
 
 #### Get Signature
 
-> **get** **numberOfPending**(): `number`
+> **get** **numberOfQueued**(): `number`
 
-Defined in: [src/lib/QueueManager.ts:45](https://github.com/ayapapa/file-lock-js/blob/87736ff46f2aa40d20ed6dacac3b8eebf19ba03e/src/lib/QueueManager.ts#L45)
+Defined in: [src/lib/QueueManager.ts:135](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/QueueManager.ts#L135)
 
-Get number of pending entries.
+Get number of queued task entries.
 
 ##### Returns
 
@@ -100,7 +105,7 @@ Get number of pending entries.
 
 > **get** **numberOfQueues**(): `number`
 
-Defined in: [src/lib/QueueManager.ts:56](https://github.com/ayapapa/file-lock-js/blob/87736ff46f2aa40d20ed6dacac3b8eebf19ba03e/src/lib/QueueManager.ts#L56)
+Defined in: [src/lib/QueueManager.ts:141](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/QueueManager.ts#L141)
 
 Get number of regular queues.
 
@@ -108,36 +113,103 @@ Get number of regular queues.
 
 `number`
 
-## Methods
+***
 
-### getCandidates()
+### numberOfRequests
 
-> **getCandidates**(): [`Queue`](../type-aliases/Queue.md)\<`DQID`\>[]
+#### Get Signature
 
-Defined in: [src/lib/QueueManager.ts:78](https://github.com/ayapapa/file-lock-js/blob/87736ff46f2aa40d20ed6dacac3b8eebf19ba03e/src/lib/QueueManager.ts#L78)
+> **get** **numberOfRequests**(): `number`
 
-Get an array of enqueue functions, ordered by the number of entries (in ascending order).
+Defined in: [src/lib/QueueManager.ts:147](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/QueueManager.ts#L147)
 
-#### Returns
+Get number of all entries, including those currently being executed.
 
-[`Queue`](../type-aliases/Queue.md)\<`DQID`\>[]
+##### Returns
+
+`number`
 
 ***
 
-### getDedicatedQueue()
+### numberOfRunning
 
-> **getDedicatedQueue**(`key`): [`Queue`](../type-aliases/Queue.md)\<`DQID`\>
+#### Get Signature
 
-Defined in: [src/lib/QueueManager.ts:92](https://github.com/ayapapa/file-lock-js/blob/87736ff46f2aa40d20ed6dacac3b8eebf19ba03e/src/lib/QueueManager.ts#L92)
+> **get** **numberOfRunning**(): `number`
 
-Get a dedicated queue
+Defined in: [src/lib/QueueManager.ts:152](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/QueueManager.ts#L152)
+
+Get number of running entries.
+
+##### Returns
+
+`number`
+
+***
+
+### numberOfUnprocessed
+
+#### Get Signature
+
+> **get** **numberOfUnprocessed**(): `number`
+
+Defined in: [src/lib/QueueManager.ts:164](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/QueueManager.ts#L164)
+
+Get the number of unprocessed requests,
+not including requests that are currently being executed.
+
+##### Returns
+
+`number`
+
+***
+
+### numberOfWaiting
+
+#### Get Signature
+
+> **get** **numberOfWaiting**(): `number`
+
+Defined in: [src/lib/QueueManager.ts:169](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/QueueManager.ts#L169)
+
+Get number of waiting entries.
+
+##### Returns
+
+`number`
+
+## Methods
+
+### enqueue()
+
+> **enqueue**\<`T`\>(`request`, `timerInfo`): `Promise`\<`T`\>
+
+Defined in: [src/lib/QueueManager.ts:197](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/QueueManager.ts#L197)
+
+Add a task to the least busy queue.
+
+#### Type Parameters
+
+##### T
+
+`T`
 
 #### Parameters
 
-##### key
+##### request
 
-`DQID`
+[`QueueRequest`](../interfaces/QueueRequest.md)\<`T`\>
+
+A lock request task—that is, a function that is called back when its turn arrives.
+
+##### timerInfo
+
+[`TimerInfo`](../interfaces/TimerInfo.md)
+
+Timeout information: the timeout duration and the error object to be thrown upon timeout.
 
 #### Returns
 
-[`Queue`](../type-aliases/Queue.md)\<`DQID`\>
+`Promise`\<`T`\>
+
+A promise that resolves to the return value of a `task`.

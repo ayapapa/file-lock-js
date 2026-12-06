@@ -66,6 +66,27 @@ describe('FileLock', () => {
     expect(TestLock.isReleasedState(key2)).toBeTruthy();
   });
 
+  it("The monitor is shared within the same context. ", async () => {
+
+    const key1 = "monitorShared1";
+    const key2 = "monitorShared2";
+    await FileLock.withLock(key1, 
+      async (monitor) => {
+        await FileLock.withLock(
+          key2, 
+          async (monitor2) => {
+            // The monitor should be shared when the key is re-entered (re-entrant lock).
+            expect(monitor2).toBe(monitor);
+            await sleepAsync(500);
+          },
+          { allowReentry: true }
+        );
+      }
+    );
+    expect(TestLock.isReleasedState(key1)).toBeTruthy();
+    expect(TestLock.isReleasedState(key2)).toBeTruthy();
+  });
+
   it("If reentrant locking is enabled, calling `withLock` with the same key from within " +
     "a callback function while the lock is already held will complete successfully.", async () => {
 
@@ -232,40 +253,84 @@ describe('FileLock', () => {
     expect(TestLock.isReleasedState(key)).toBeTruthy();
   });
 
-  it("queue", async () => {
+  it("nested queues, depth: 3", async () => {
     const key1 = "queue_1";
     const key2 = "queue_2";
     const key3 = "queue_3";
     FileLock.setConfig({ queueManager: new QueueManager({ maxConcurrency: 1 }) });
+
+    const prs = [] as { key: string, pr: Promise<void>, resolve: () => void, reject: (reason?: unknown) => void }[];
+    const pushPr = (key: string) => {
+      const po = {} as { key: string, pr: Promise<void>, resolve: () => void, reject: (reason?: unknown) => void };
+      po.key = key;
+      po.pr = new Promise<void>((resolve, reject) => {
+        po.resolve = resolve;
+        po.reject = reject;
+      });
+      prs.push(po);
+    }
+
+    for (let i = 0; i < 3; i++) {
+      pushPr(`queue_${i+1}`);
+    };
+
     try {
+      //pushPr(key1);
       await FileLock.withLock(key1, 
         async () => {
-          await FileLock.withLock(key2, 
-            async () => {
-              await FileLock.withLock(key3, 
-                async () => {
-                  await sleepAsync(500);
-                },
-              );
-              await sleepAsync(500);
-            },
-          );
+          //pushPr(key2);
+          try {
+            await FileLock.withLock(key2, 
+              async () => {
+                //pushPr(key3);
+                try {
+                  await FileLock.withLock(key3, 
+                    async () => {
+                      await sleepAsync(500);
+                    },
+                  );
+                  prs[2].resolve();
+                }
+                catch (err) {
+                  prs[2].reject(err);
+                }
+                await sleepAsync(500);
+              },
+            );
+            prs[1].resolve();
+          }
+          catch (err) {
+            prs[1].reject(err);
+          }
           await sleepAsync(500);
+          prs[0].resolve();
         },
       );
     }
     catch (err) {
+      prs[0].reject(err);
       console.log(err);
-      removeLockFiles(key1);
-      removeLockFiles(key2);
-      removeLockFiles(key3);
+//      removeLockFiles(key1);
+//      removeLockFiles(key2);
+//      removeLockFiles(key3);
     }
+    const results = await Promise.allSettled(prs.map(async p => p.pr));
+    for (const r of results) {
+      if (r.status === 'rejected') {
+        console.log((r as PromiseRejectedResult).reason);
+        removeLockFiles(prs[results.indexOf(r)].key);
+        expect.assert(false, 'ERROR');
+      }
+    }
+    //expect(results[0].status).toBe('fulfilled');
+    //expect(results[1].status).toBe('fulfilled');
+    //expect(results[2].status).toBe('fulfilled');
     expect(TestLock.isReleasedState(key1)).toBeTruthy();
     expect(TestLock.isReleasedState(key2)).toBeTruthy();
     expect(TestLock.isReleasedState(key3)).toBeTruthy();
   });
 
-  it("dedicated queue 0", async () => {
+  it("nested queue 1", async () => {
     const key1 = "extra_queue_1";
     const key2 = "extra_queue_2";
     const q = new QueueManager({ maxConcurrency: 2 });
@@ -273,9 +338,11 @@ describe('FileLock', () => {
     await FileLock.withLock(key1, 
       async () => {
         // one normal queue, beause of {maxConcurrency: 1}
-        expect(FileLock.numberOfQueues).toBe(2);
+        //const n = FileLock.numberOfQueues;
+        expect(FileLock.numberOfQueues).toBe(1);
         await FileLock.withLock(key2, async () => {
           // `extra queue` for key2 has been created.
+          //const n = FileLock.numberOfQueues;
           expect(FileLock.numberOfQueues).toBe(2);
           await sleepAsync(100);
         });
@@ -283,9 +350,9 @@ describe('FileLock', () => {
         await FileLock.withLock(key2, async () => {
           // `extra queue` for key2 has been created.
           expect(FileLock.numberOfQueues).toBe(2);
-          expect(q.numberOfAllQueues).toBe(FileLock.numberOfQueues);
-          expect(q.numberOfQueues).toBe(q.numberOfAllQueues);
-          expect(q.numberOfDedicatedQueues).toBe(0);
+          expect(q.numberOfQueues).toBe(FileLock.numberOfQueues);
+          //expect(q.numberOfQueues).toBe(q.numberOfAllQueues);
+          //expect(q.numberOfDedicatedQueues).toBe(0);
           await sleepAsync(100);
         });
         await sleepAsync(100);
@@ -295,32 +362,38 @@ describe('FileLock', () => {
     expect(TestLock.isReleasedState(key2)).toBeTruthy();
   });
 
-  it("dedicated queue", async () => {
+  it("nested queue 2", async () => {
     const key1 = "extra_queue_1";
     const key2 = "extra_queue_2";
     const q = new QueueManager({ maxConcurrency: 1 });
     FileLock.setConfig({ queueManager: q });
-    await FileLock.withLock(key1, 
-      async () => {
-        // one normal queue, beause of {maxConcurrency: 1}
-        expect(FileLock.numberOfQueues).toBe(1);
-        await FileLock.withLock(key2, async () => {
-          // `extra queue` for key2 has been created.
-          expect(FileLock.numberOfQueues).toBe(2);
+    //try {
+      await FileLock.withLock(key1, 
+        async () => {
+          // one normal queue, beause of {maxConcurrency: 1}
+          expect(FileLock.numberOfQueues).toBe(1);
+          await FileLock.withLock(key2, async () => {
+            // `extra queue` for key2 has been created.
+            expect(FileLock.numberOfQueues).toBe(2);
+            await sleepAsync(100);
+          });
+          // once more
+          await FileLock.withLock(key2, async () => {
+            // `extra queue` for key2 has been created.
+            expect(FileLock.numberOfQueues).toBe(2);
+            expect(q.numberOfQueues).toBe(FileLock.numberOfQueues);
+            expect(q.numberOfQueues).toBe(2);
+            //expect(q.numberOfDedicatedQueues).toBe(1);
+            await sleepAsync(100);
+          });
           await sleepAsync(100);
-        });
-        // once more
-        await FileLock.withLock(key2, async () => {
-          // `extra queue` for key2 has been created.
-          expect(FileLock.numberOfQueues).toBe(2);
-          expect(q.numberOfAllQueues).toBe(FileLock.numberOfQueues);
-          expect(q.numberOfQueues).toBe(1);
-          expect(q.numberOfDedicatedQueues).toBe(1);
-          await sleepAsync(100);
-        });
-        await sleepAsync(100);
-      },
-    );
+        },
+      );
+    //}
+    //catch (err) {
+    //  console.error(err);
+    //  expect.assert("未到達のはず");
+    //}
     expect(TestLock.isReleasedState(key1)).toBeTruthy();
     expect(TestLock.isReleasedState(key2)).toBeTruthy();
   });

@@ -6,9 +6,12 @@
 
 # Interface: LockMonitor
 
-Defined in: [src/lib/LockMonitor.ts:2](https://github.com/ayapapa/file-lock-js/blob/87736ff46f2aa40d20ed6dacac3b8eebf19ba03e/src/lib/LockMonitor.ts#L2)
+Defined in: [src/lib/LockMonitor.ts:7](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/LockMonitor.ts#L7)
 
-Monitoring object passed to the callback function executed after acquiring the lock.
+Monitoring object passed to the callback function executed after acquiring the lock. 
+
+This is shared between a lock invoked within a top-level and any nested locks.
+Consequently, if a nested lock is interrupted for any reason, this can be detected by the parent lock.
 
 ## Properties
 
@@ -16,7 +19,7 @@ Monitoring object passed to the callback function executed after acquiring the l
 
 > **cancelled**: `boolean`
 
-Defined in: [src/lib/LockMonitor.ts:4](https://github.com/ayapapa/file-lock-js/blob/87736ff46f2aa40d20ed6dacac3b8eebf19ba03e/src/lib/LockMonitor.ts#L4)
+Defined in: [src/lib/LockMonitor.ts:9](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/LockMonitor.ts#L9)
 
 Whether the operation was cancelled.
 
@@ -26,7 +29,7 @@ Whether the operation was cancelled.
 
 > `optional` **cause?**: `unknown`
 
-Defined in: [src/lib/LockMonitor.ts:13](https://github.com/ayapapa/file-lock-js/blob/87736ff46f2aa40d20ed6dacac3b8eebf19ba03e/src/lib/LockMonitor.ts#L13)
+Defined in: [src/lib/LockMonitor.ts:18](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/LockMonitor.ts#L18)
 
 The object actually caught by the try-catch block. <br>
 In many cases, it is an instance of an error class (or a subclass thereof).
@@ -37,7 +40,7 @@ In many cases, it is an instance of an error class (or a subclass thereof).
 
 > `optional` **id?**: `string`
 
-Defined in: [src/lib/LockMonitor.ts:19](https://github.com/ayapapa/file-lock-js/blob/87736ff46f2aa40d20ed6dacac3b8eebf19ba03e/src/lib/LockMonitor.ts#L19)
+Defined in: [src/lib/LockMonitor.ts:24](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/LockMonitor.ts#L24)
 
 Monitor ID.
 
@@ -47,7 +50,7 @@ Monitor ID.
 
 > `optional` **operation?**: `string`
 
-Defined in: [src/lib/LockMonitor.ts:16](https://github.com/ayapapa/file-lock-js/blob/87736ff46f2aa40d20ed6dacac3b8eebf19ba03e/src/lib/LockMonitor.ts#L16)
+Defined in: [src/lib/LockMonitor.ts:21](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/LockMonitor.ts#L21)
 
 Operation cancelled.
 
@@ -57,6 +60,6 @@ Operation cancelled.
 
 > `optional` **reason?**: `string`
 
-Defined in: [src/lib/LockMonitor.ts:7](https://github.com/ayapapa/file-lock-js/blob/87736ff46f2aa40d20ed6dacac3b8eebf19ba03e/src/lib/LockMonitor.ts#L7)
+Defined in: [src/lib/LockMonitor.ts:12](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/LockMonitor.ts#L12)
 
-The reason for cancellation determined by FileLock.
+Short description of the reason for cancellation determined by FileLock.

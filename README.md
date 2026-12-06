@@ -8,15 +8,21 @@
 # file-lock-js
 
 ## Table of contents
-[Overview](#overview) | [Definitions of Terms](#definitions-of-terms) | [Features](#features) | [Installation](#installation) | [API Reference](#api-reference) | [Usage](#usage) | [Configurations](#configurations) | [Options](#options) | [Errors](#errors) | [Examples](#examples)
+[Overview](#overview) | [Definitions of Terms](#definitions-of-terms) | [Features](#features) | [Installation](#installation) | [API Reference](#api-reference) | [Usage](#usage) | [Configurations](#configurations) | [Options](#options) | [Errors](#errors) | [QueueManager](#queuemanager) | [Stress Test](#stress-test) | [Examples](#examples)
 
 ## Overview
-A file-based locking utility designed to coordinate exclusive access across processes, threads, and asynchronous tasks within a thread. <br>
+A file-based lock manager with per-key request queues, bounded concurrency, reentrant locking, and support for nested lock requests.
 
-Inspired by existing Node.js file-lock implementations and developed to explore a different API and locking model.<br>
+It coordinates lock acquisition and retry operations to reduce unnecessary file I/O under high contention.
 
-It enables the exclusive execution of operations—such as "resource access"—that require serialization across multiple processes.<br>
-Examples include limiting access to a specific service to a single process or thread at a time, or updating a document without interference from other processes.
+## How It Works
+
+- Requests for the same key are serialized through a per-key [queue](#queuemanager).
+- Top-level requests are limited by a global concurrency limit.
+- Nested requests use a separate per-key execution path and do not acquire
+  another top-level concurrency slot.
+- Reentrant requests bypass the queues and are handled immediately.
+- File-lock acquisition begins only after the request is allowed to proceed.
 
 ## Definitions of Terms
 |        Term     |  Explanation  |  See also  |
@@ -43,6 +49,12 @@ Examples include limiting access to a specific service to a single process or th
         :
         :
 ```
+
+### Case Sensitivity on Windows
+
+The `lock file` name is derived from the specified `key`. On Windows, file names are case-insensitive by default. Therefore, keys that differ only in letter casing (e.g., `"MyLock"` and `"mylock"`) may resolve to the same `lock file`.
+
+**Important:** When using FileLock on Windows, ensure that keys differing only in letter casing are not used to represent separate locks.
 
 ## Features
 * **`Key`-based locking system.** <br>
@@ -197,6 +209,29 @@ const ret = await MyLock.withLock(
 [^handleWithCare2]: Events such as the forced termination of a process may leave behind corrupted lock files. In such cases, after verifying that no other locking operations are in progress, please delete files and directories such as `lock file`, `temporary lock file`, and `lock sharers`.
 
 [^ReleaseFailed]: Possible causes include intentional modification of the lock file by another process, file system corruption, or insufficient disk space. In the former case, take the same action as for `LockFileBroken`. In the latter case, check the system status. Additionally, manually delete the `path` and `sharer` entries associated with the error after confirming that no owning process exists for them.[^handleWithCare1] Alternatively, you may simply wait for them to be automatically deleted once specific time intervals (such as `ttlMs`, `heartbeatTtlMs`, or `invalidTtlMs`) have elapsed.
+
+## QueueManager
+
+`QueueManager` manages keyed lock-request queues and routes requests through
+the appropriate execution path.
+
+It provides two types of per-key request queues:
+
+- Regular lock-request queues for ordinary lock requests.
+- Nested-lock request queues for requests made during nested lock operations.
+
+Both queue types serialize requests for the same lock key, while requests for
+different keys may proceed independently.
+
+Regular lock requests are forwarded to a concurrency-limited execution queue.
+Nested lock requests bypass that queue and use a dedicated nested-lock
+execution path. This prevents nested requests from waiting for a concurrency
+slot already occupied by their parent operation.
+
+| Queue | Common role  | Execution path | 
+| ------| ------------ | -------------- |
+| Regular lock-request queue | Per-key serialization	| Concurrency-limited execution queue |
+| Nested-lock request queue	| Per-key serialization	| Dedicated nested-lock execution path |
 
 ## Stress test
 Test results confirmed that when 100 processes were executed simultaneously—whether using the same key across all processes or unique keys for each—the operations either completed successfully or terminated with the expected errors, leaving no `lock file` or other intermediate files behind. However, this does not guarantee identical behavior in all environments. The environment used for the stress test is as follows:

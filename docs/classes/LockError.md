@@ -6,7 +6,7 @@
 
 # Class: LockError\<C\>
 
-Defined in: [src/lib/LockBaseErrors.ts:11](https://github.com/ayapapa/file-lock-js/blob/87736ff46f2aa40d20ed6dacac3b8eebf19ba03e/src/lib/LockBaseErrors.ts#L11)
+Defined in: [src/lib/LockBaseErrors.ts:11](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/LockBaseErrors.ts#L11)
 
 Basic lock handling error.
 
@@ -20,6 +20,7 @@ Basic lock handling error.
 - [`DeadlockDetected`](DeadlockDetected.md)
 - [`FileLockError`](FileLockError.md)
 - [`PendingLocksExceeded`](PendingLocksExceeded.md)
+- [`QueueWaitTimeout`](QueueWaitTimeout.md)
 - [`ReleaseFailed`](ReleaseFailed.md)
 - [`TTLExceeded`](TTLExceeded.md)
 
@@ -35,7 +36,7 @@ Basic lock handling error.
 
 > **new LockError**\<`C`\>(`msg`, `params?`): `LockError`\<`C`\>
 
-Defined in: [src/lib/LockBaseErrors.ts:20](https://github.com/ayapapa/file-lock-js/blob/87736ff46f2aa40d20ed6dacac3b8eebf19ba03e/src/lib/LockBaseErrors.ts#L20)
+Defined in: [src/lib/LockBaseErrors.ts:20](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/LockBaseErrors.ts#L20)
 
 Constructor.
 
@@ -87,7 +88,7 @@ Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:26
 
 > **code**: `string` = `'ELOCK'`
 
-Defined in: [src/lib/LockBaseErrors.ts:12](https://github.com/ayapapa/file-lock-js/blob/87736ff46f2aa40d20ed6dacac3b8eebf19ba03e/src/lib/LockBaseErrors.ts#L12)
+Defined in: [src/lib/LockBaseErrors.ts:12](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/LockBaseErrors.ts#L12)
 
 ***
 

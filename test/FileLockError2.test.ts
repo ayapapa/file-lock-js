@@ -879,8 +879,8 @@ it("Deliberately create an invalid lock file and verify that it results in an er
     const keys = ['PendingLocksExceeded_Error1', 'PendingLocksExceeded_Error2', 'PendingLocksExceeded_Error3'];
     const pr = [] as Promise<unknown>[];
     try {
-      FileLock.setConfig({ queueManager: new QueueManager({ maxConcurrency: 1, maxPending: 1 }) });
-      expect(FileLock.numberOfQueues).toBe(1);
+      FileLock.setConfig({ queueManager: new QueueManager({ maxConcurrency: 1, maxRequests: 1 }) });
+      expect(FileLock.numberOfQueues).toBe(0);
       pr.push(FileLock.withLock(keys[0], async () => { await sleepAsync(100); }));
       pr.push(FileLock.withLock(keys[1], async () => { await sleepAsync(100); }));
       pr.push(FileLock.withLock(keys[2], async () => { await sleepAsync(100); }));
