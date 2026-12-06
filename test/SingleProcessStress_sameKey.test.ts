@@ -95,7 +95,9 @@ async function singleProcessMultiLockTest(param: Params) {
 
 /*
 describe('Simultaneous lock test for single processes using the same key.', () => {
-if (isCI) return;
+  it("dummy test for CI.", async () => {});
+
+  if (isCI) return;
 
   const options = {
       sameKeyRatio : 1.0, 
@@ -135,7 +137,9 @@ if (isCI) return;
 });
 */
 describe('Simultaneous lock test for single processes using each key.', () => {
-if (isCI) return;
+  it("dummy test for CI.", async () => {});
+
+  if (isCI) return;
 
   const options = {
     sameKeyRatio : 1, 
