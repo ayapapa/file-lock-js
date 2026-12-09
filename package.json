@@ -54,6 +54,7 @@
     "lint": "eslint ."
   },
   "devDependencies": {
+    "@ayapapa-npm/file-cache-js": "^0.1.0-alpha.5",
     "@ayapapa-npm/pretty-console-js": "^0.2.5",
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.0",
