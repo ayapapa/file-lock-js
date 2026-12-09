@@ -6,7 +6,7 @@
 
 # Class: InvalidConfiguration
 
-Defined in: [src/lib/LockBaseErrors.ts:118](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/LockBaseErrors.ts#L118)
+Defined in: [src/lib/LockBaseErrors.ts:118](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/LockBaseErrors.ts#L118)
 
 Invalid configuration error.
 
@@ -20,7 +20,7 @@ Invalid configuration error.
 
 > **new InvalidConfiguration**(`msg?`, `params?`): `InvalidConfiguration`
 
-Defined in: [src/lib/LockBaseErrors.ts:126](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/LockBaseErrors.ts#L126)
+Defined in: [src/lib/LockBaseErrors.ts:126](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/LockBaseErrors.ts#L126)
 
 Constructor.
 
@@ -72,7 +72,7 @@ Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:26
 
 > **code**: `string` = `'ELOCK'`
 
-Defined in: [src/lib/LockBaseErrors.ts:12](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/LockBaseErrors.ts#L12)
+Defined in: [src/lib/LockBaseErrors.ts:12](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/LockBaseErrors.ts#L12)
 
 #### Inherited from
 

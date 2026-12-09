@@ -8,7 +8,7 @@
 
 > **CallbackOnLock**\<`T`\> = (`monitor`) => [`MaybePromise`](MaybePromise.md)\<`T`\>
 
-Defined in: [src/lib/LockBase.ts:62](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/LockBase.ts#L62)
+Defined in: [src/lib/LockBase.ts:62](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/LockBase.ts#L62)
 
 Definition of the callback function to be executed after acquiring the lock.
 

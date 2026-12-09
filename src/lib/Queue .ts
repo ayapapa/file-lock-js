@@ -292,7 +292,7 @@ export class ParallelAsyncQueue extends AsyncQueueBase {
 
 	protected override _startTask(): void {
 		this.#nRunning++;
-		console.log(`ParallelAsyncQueue: ${this.id} - _startTask(): #nRunning = ${this.#nRunning}`);
+		//console.log(`ParallelAsyncQueue: ${this.id} - _startTask(): #nRunning = ${this.#nRunning}`);
 	}
 	
 	protected override _completeTask(): void {

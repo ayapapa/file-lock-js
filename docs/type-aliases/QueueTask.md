@@ -8,7 +8,7 @@
 
 > **QueueTask**\<`T`\> = (`id`) => `T` \| `Promise`\<`T`\>
 
-Defined in: [src/lib/Queue .ts:2](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/Queue .ts#L2)
+Defined in: [src/lib/Queue .ts:2](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/Queue .ts#L2)
 
 Task definition to be registered in a queue.
 

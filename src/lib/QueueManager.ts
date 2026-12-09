@@ -18,14 +18,14 @@ interface Config {
    *        └─ Lock A2
    *            └─ Lock A3
    * ```
-   * Default is XXX(実験中).　Min is 1.
+   * Default is 5.　Min is 1.
    */
   maxConcurrency?: number;
 
   /**
    * The maximum number of all requests, including those currently being processed, 
    * for all queues managed by the QueueManager.
-   * Default is XXX(実験中).　Min is 1.
+   * Default is 5.　Min is 1.
    */
   maxRequests?: number;
 }

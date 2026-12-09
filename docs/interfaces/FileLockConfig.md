@@ -6,7 +6,7 @@
 
 # Interface: FileLockConfig
 
-Defined in: [src/lib/FileLockConfig.ts:7](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/FileLockConfig.ts#L7)
+Defined in: [src/lib/FileLockConfig.ts:7](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/FileLockConfig.ts#L7)
 
 FileLock cofiguration.
 
@@ -20,7 +20,7 @@ FileLock cofiguration.
 
 > `optional` **cache?**: `boolean`
 
-Defined in: [src/lib/FileLockConfig.ts:18](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/FileLockConfig.ts#L18)
+Defined in: [src/lib/FileLockConfig.ts:18](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/FileLockConfig.ts#L18)
 
 Whether to enable caching for FileLock instances associated with a key.
 Default is `true`.
@@ -31,7 +31,7 @@ Default is `true`.
 
 > `optional` **cacheTtlMs?**: `number`
 
-Defined in: [src/lib/FileLockConfig.ts:33](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/FileLockConfig.ts#L33)
+Defined in: [src/lib/FileLockConfig.ts:33](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/FileLockConfig.ts#L33)
 
 Cache expiration time (milliseconds). 
 Valid only when `cache` is `true`.
@@ -43,7 +43,7 @@ Default and minimum `10000`.
 
 > `optional` **defaultOptions?**: [`FileLockOptions`](FileLockOptions.md)
 
-Defined in: [src/lib/FileLockConfig.ts:40](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/FileLockConfig.ts#L40)
+Defined in: [src/lib/FileLockConfig.ts:40](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/FileLockConfig.ts#L40)
 
 Global default options.
 These are used as the default values ​​for options specified in `withLock()`.
@@ -55,7 +55,7 @@ Default is the return value of `FileLock.getDefaultOptions()`.
 
 > `optional` **lockDirectory?**: `string`
 
-Defined in: [src/lib/FileLockConfig.ts:12](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/FileLockConfig.ts#L12)
+Defined in: [src/lib/FileLockConfig.ts:12](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/FileLockConfig.ts#L12)
 
 Specifies the directory path to stored locking imformations.
 Default is `${process.cwd()}/.lock` ('.lock' under the current working directory at runtime.)
@@ -66,7 +66,7 @@ Default is `${process.cwd()}/.lock` ('.lock' under the current working directory
 
 > `optional` **logger?**: [`LogProvider`](../type-aliases/LogProvider.md)
 
-Defined in: [src/lib/LockBaseConfig.ts:14](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/LockBaseConfig.ts#L14)
+Defined in: [src/lib/LockBaseConfig.ts:14](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/LockBaseConfig.ts#L14)
 
 External logger. 
 Default is `console`.
@@ -81,7 +81,7 @@ Default is `console`.
 
 > `optional` **maxCacheEntries?**: `number`
 
-Defined in: [src/lib/FileLockConfig.ts:26](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/FileLockConfig.ts#L26)
+Defined in: [src/lib/FileLockConfig.ts:26](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/FileLockConfig.ts#L26)
 
 Maximum number of cache entries. 
 Valid only when `cache` is `true`.
@@ -94,7 +94,7 @@ Default is `100`.
 
 > `optional` **queueManager?**: [`QueueManager`](../classes/QueueManager.md)
 
-Defined in: [src/lib/LockBaseConfig.ts:22](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/LockBaseConfig.ts#L22)
+Defined in: [src/lib/LockBaseConfig.ts:22](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/LockBaseConfig.ts#L22)
 
 Queue manager.
 Specifying a `QueueManager` instance enables a lock request queuing system that operates according to the configured settings.

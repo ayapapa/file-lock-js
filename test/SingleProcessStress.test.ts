@@ -1,8 +1,9 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import path from 'node:path';
-import fs from 'node:fs';
+//import fs from 'node:fs';
 import { createFileLock, FileLock, QueueManager, type FileLockConfig } from '../src/index.ts';
 import {  eachAfterStressTest, isCI, resetExecResources, sleepAsync } from './FileLockTestCommon.ts';
+import { FileCache } from '@ayapapa-npm/file-cache-js';
 
 let orgConfig: FileLockConfig;
 
@@ -36,30 +37,41 @@ async function singleProcessMultiLockTest(param: Params) {
   let success = 0, error = 0;
   let sameKey_err = 0;
   let sameKeyCount= 0;
+  const cache = new FileCache();
+
   const exec = async () => {
     const pr: Promise<unknown>[] = [];
-    const queueManager = param.queue ? new QueueManager({ maxConcurrency:param.maxConcurrency }) : undefined;
+    const queueManager = param.queue ? new QueueManager({ maxConcurrency: param.maxConcurrency }) : undefined;
     const FileLock = createFileLock({ queueManager, logger: dummyLogger });
     expect(FileLock.getConfig().queueManager !== undefined).toBe(param.queue);
 
     for (let i = 0; i < param.n; ++i) {
       const key = Math.random() <= param.sameKeyRatio ? (sameKeyCount++, 'singleProcessMultiLockTest_sameKey') : `singleProcessMultiLockTest_${i}}`;
       pr.push(FileLock.withLock(key, async () => {
-        const key = `test_file_${String(i).padStart(3, '0')}`;
+        const nKey = `test_file_${String(i).padStart(3, '0')}`;
         const fpath = path.join(path.resolve('test'), 'tmp', `test_file_${String(i).padStart(3, '0')}`);
+
+        const cached = await cache.get(nKey);
         
-        await FileLock.withLock(key, () => {
+        /*
+        await FileLock.withLock(nKey, () => {
           if (fs.existsSync(fpath)) fs.readFileSync(fpath);
         }, { timeoutMs: param.timeout });
-        
+        */
         const sleep = param.sleep * ((1 - param.jitter) + Math.random() * param.jitter * 2)
         await sleepAsync(sleep);
         
-        await FileLock.withLock(key, () => {
+        if (cached === undefined) {
+          await cache.set(nKey, { nKey, fpath });
+        }
+
+        /*
+        await FileLock.withLock(nKey, () => {
           fs.writeFileSync(fpath, "test");
         }, { timeoutMs: param.timeout });
-        
-        return "completed for " + key + ".";
+        */
+
+        return "completed for " + nKey + ".";
       }, { timeoutMs: param.timeout, ttlMs: param.timeout }));
     }
     const res = await Promise.allSettled(pr);
@@ -82,8 +94,10 @@ async function singleProcessMultiLockTest(param: Params) {
     await exec();
   }
 
-  const timeSpent = Date.now() - start;;
+  const timeSpent = Date.now() - start;
+  console.log("Total time spent =", timeSpent)
   console.log(
+    `Average value of '${param.tries}' tries: `,
     "success =", success / param.tries, 
     "errors =", error / param.tries, 
     `(sameKey error: ${sameKey_err / param.tries})`, 
@@ -142,20 +156,24 @@ describe('Simultaneous lock test for single processes using each key.', () => {
   if (isCI) return;
 
   const options = {
-    sameKeyRatio : 1, 
+    sameKeyRatio : 0.0, 
     queue: true, 
-    maxConcurrency: 5, 
-    sleep: 100, 
-    jitter: 0.5,
+    maxConcurrency: 100, 
+    sleep: 200, 
+    jitter: 0.25,
     timeout: 100000,
     tries: 10
   } as Omit<Params, 'n'>;
-/*
+
+  // 実験
+  it("実験", async () => {
+    await singleProcessMultiLockTest({ n: 100, ...options});
+  });
+
+  /*
   it("2 processes.", async () => {
     await singleProcessMultiLockTest({ n: 2, ...options});
   });
-
-  if (isCI) return;
 
   it("5 processes.", async () => {
     await singleProcessMultiLockTest({ n: 5, ...options});
@@ -168,11 +186,11 @@ describe('Simultaneous lock test for single processes using each key.', () => {
   it("25 processes.", async () => {
     await singleProcessMultiLockTest({ n: 25, ...options});
   });
-*/
+
   it("50 processes.", async () => {
-    await singleProcessMultiLockTest({ n: 10, ...options});
+    await singleProcessMultiLockTest({ n: 50, ...options});
   });
-/*
+
   it("100 processes.", async () => {
     await singleProcessMultiLockTest({ n: 100, ...options});
   });

@@ -8,7 +8,7 @@
 
 > **QueueType** = `"regular"` \| `"nested"`
 
-Defined in: [src/lib/QueueManager.ts:44](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/QueueManager.ts#L44)
+Defined in: [src/lib/QueueManager.ts:44](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/QueueManager.ts#L44)
 
 Queue type.
 - 'regular': A queue type that accepts standard requests, that means the request for top-level executions.

@@ -6,7 +6,7 @@
 
 # Interface: QueueRequest\<T\>
 
-Defined in: [src/lib/QueueManager.ts:46](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/QueueManager.ts#L46)
+Defined in: [src/lib/QueueManager.ts:46](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/QueueManager.ts#L46)
 
 ## Extends
 
@@ -24,7 +24,7 @@ Defined in: [src/lib/QueueManager.ts:46](https://github.com/ayapapa/file-lock-js
 
 > **contextId**: `string`
 
-Defined in: [src/lib/Queue .ts:25](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/Queue .ts#L25)
+Defined in: [src/lib/Queue .ts:25](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/Queue .ts#L25)
 
 ★★なくても良いかもね！！
 Context ID. 
@@ -43,7 +43,7 @@ this ID should be uniquely associated with the lock file path.
 
 > **id**: `string`
 
-Defined in: [src/lib/Queue .ts:16](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/Queue .ts#L16)
+Defined in: [src/lib/Queue .ts:16](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/Queue .ts#L16)
 
 Request ID. 
 ★★★以下の説明は要らないかもね。。。もしくは、このIDそのものが要らなそうなんだけれど、、リクエストが確かに自分が発行した者か否かを確認するためにいっぱい的に必要とされるもだと思う
@@ -62,7 +62,7 @@ this ID should be uniquely associated with the lock file path.
 
 > **queueId**: `string`
 
-Defined in: [src/lib/Queue .ts:28](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/Queue .ts#L28)
+Defined in: [src/lib/Queue .ts:28](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/Queue .ts#L28)
 
 The unique identifier for the queue which the request belongs to.
 
@@ -76,7 +76,7 @@ The unique identifier for the queue which the request belongs to.
 
 > **task**: [`QueueTask`](../type-aliases/QueueTask.md)\<`T`\>
 
-Defined in: [src/lib/Queue .ts:33](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/Queue .ts#L33)
+Defined in: [src/lib/Queue .ts:33](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/Queue .ts#L33)
 
 The task to be executed.
 
@@ -86,10 +86,10 @@ The task to be executed.
 
 ***
 
-### type
+### type?
 
-> **type**: [`QueueType`](../type-aliases/QueueType.md)
+> `optional` **type?**: [`QueueType`](../type-aliases/QueueType.md)
 
-Defined in: [src/lib/QueueManager.ts:48](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/QueueManager.ts#L48)
+Defined in: [src/lib/QueueManager.ts:48](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/QueueManager.ts#L48)
 
 Type of the queue. Default is 'regular'

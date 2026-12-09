@@ -233,6 +233,12 @@ slot already occupied by their parent operation.
 | Regular lock-request queue | Per-key serialization	| Concurrency-limited execution queue |
 | Nested-lock request queue	| Per-key serialization	| Dedicated nested-lock execution path |
 
+### Performance Considerations
+
+- **Concurrent lock requests for the same key:** Enabling the queue can improve performance by serializing competing lock requests and reducing unnecessary file system I/O.
+
+- **Concurrent lock requests for different keys:** If your application frequently acquires locks on multiple keys concurrently, consider adjusting the queue's maximum concurrency to find the best balance between throughput and resource usage.
+
 ## Stress test
 Test results confirmed that when 100 processes were executed simultaneously—whether using the same key across all processes or unique keys for each—the operations either completed successfully or terminated with the expected errors, leaving no `lock file` or other intermediate files behind. However, this does not guarantee identical behavior in all environments. The environment used for the stress test is as follows:
 
@@ -257,7 +263,3 @@ Graphics Card	NVIDIA GeForce GTX 1080 (8 GB)
 Storage	Used space 1.15 TB / 2.34 TB
 System Type	64-bit operating system, x64-based processor
 ```
-
-## Examples
-(under construction)
-

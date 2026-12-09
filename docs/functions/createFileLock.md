@@ -8,7 +8,7 @@
 
 > **createFileLock**(`config?`): [`FileLockClass`](../interfaces/FileLockClass.md)
 
-Defined in: [src/lib/FileLock.ts:20](https://github.com/ayapapa/file-lock-js/blob/a07f94716c2d22c17ab1ff295c661e774e20b801/src/lib/FileLock.ts#L20)
+Defined in: [src/lib/FileLock.ts:20](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/FileLock.ts#L20)
 
 Create a FileLock class object. 
 Objects created by this function do not share their settings with other objects.
