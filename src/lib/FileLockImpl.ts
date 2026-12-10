@@ -1423,12 +1423,11 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
           await ticket.release();
         }
         catch (err2) {
-          // Preserve the original cleanup failure; the caller will wrap it as a generic I/O lock acquisition error.
           this._logger.trace("Failed to remove the `temporary lock file`.", err2);
-          let causes: unknown[];
-          err2 instanceof FileLockError && 
-            (causes = ('causes' in err2 ? err2.causes : []) as unknown[]).unshift(err) &&
-            Object.assign(err2, { causes });
+          // v8 ignore else  -- @preserve
+          if (err2 instanceof Error && 'causes' in err2) {
+            (err2.causes as unknown[]).unshift(err);
+          }
           throw err2;
         }
         throw err;

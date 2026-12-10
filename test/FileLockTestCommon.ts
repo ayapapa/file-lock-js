@@ -72,6 +72,10 @@ export function getLockMetaPath(key: string): string {
   return path.join(TestLock.getLockDirPath(), key + '.json');
 }
 
+export function getLockMetaTmpPath(key: string): string {
+  return getLockMetaPath(key) + '.tmp';
+}
+
 export function getLockSharerDir(key: string): string {
   return path.join(TestLock.getLockDirPath(), key + '.sharer');
 }
@@ -91,7 +95,7 @@ export const setLockMeta = (key: string, meta: unknown) => {
 export function removeLockFiles(key: string) {
   const lockMetaPath = getLockMetaPath(key);
   if (fs.existsSync(lockMetaPath)) fs.unlinkSync(lockMetaPath);
-  const lockMetaTmpPath = getLockMetaPath(key) + '.tmp';
+  const lockMetaTmpPath = getLockMetaTmpPath(key);
   if (fs.existsSync(lockMetaTmpPath)) fs.unlinkSync(lockMetaTmpPath);
   const sharer = getLockSharerDir(key);
   if (fs.existsSync(sharer)) fs.rmSync(sharer, { force: true, recursive:true });
@@ -333,7 +337,7 @@ export class TestLock  {
 //      lock_heartbeatTimer: lock["_isALiveHeartbeatTimer"] === false ? 'ok' : 'ng', 
       lockfile_removed: fs.existsSync(getLockMetaPath(key)) === false ? 'ok' : 'ng',
       lockSharersDir_removed: fs.existsSync(getLockSharerDir(key)) === false ? 'ok' : 'ng',
-      lockfile_tmp_removed: fs.existsSync(getLockMetaPath(key) + '.tmp') === false? 'ok' : 'ng',
+      lockfile_tmp_removed: fs.existsSync(getLockMetaTmpPath(key)) === false? 'ok' : 'ng',
     }
   }
   static isReleasedState(key: string): boolean {

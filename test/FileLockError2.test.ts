@@ -46,10 +46,12 @@ describe('FileLockError2', () => {
     }
   });
 
-  async function testWriteAndUnlinkError(key: string, timeoutMs: number, ErrorClass: new(...args: any[]) => Error, matchObj: object) {
+  async function testWriteAndUnlinkError(key: string, timeoutMs: number, ErrorClass: new(...args: any[]) => Error, matchObj: object, throwNonError: boolean = false) {
     const writeSpy = vi.spyOn(fs, 'writeFileSync').mockImplementation(() => { 
       throw Object.assign(new Error("writeFileSync error!"), { code: 'EWMOON' }); });
-    const unlinkSpy = vi.spyOn(fs, 'unlinkSync').mockImplementation(() => { throw Object.assign(new Error("unlinkSync error!"), { code: 'EUNLINK' }); });
+    const unlinkSpy = vi.spyOn(fs, 'unlinkSync').mockImplementation(() => { 
+      throw throwNonError ? "Not ErrorClass instance." : Object.assign(new Error("unlinkSync error!"), { code: 'EUNLINK' }); 
+    });
     expect.assertions(3);
     try {
       await FileLock.withLock(
