@@ -7,7 +7,7 @@ import { type LockBaseConfig } from './LockBaseConfig.ts'
 export interface FileLockConfig extends LockBaseConfig {
   /**
    * Specifies the directory path to stored locking imformations.
-   * Default is `${process.cwd()}/.lock` ('.lock' under the current working directory at runtime.)
+   * Default is "<current directory>/.lock"
    */
   lockDirectory?: string;
 
