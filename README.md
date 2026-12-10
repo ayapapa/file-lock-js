@@ -18,10 +18,10 @@ It coordinates lock acquisition and retry operations to reduce unnecessary file 
 ## How It Works
 
 - Requests for the same key are serialized through a per-key [queue](#queuemanager).
-- Top-level requests are limited by a global concurrency limit.
-- Nested requests use a separate per-key execution path and do not acquire
+- Top-level lock requests are limited by a global concurrency limit.
+- Nested lock requests use a separate per-key execution path and do not acquire
   another top-level concurrency slot.
-- Reentrant requests bypass the queues and are handled immediately.
+- If reentrant locking is permitted, reentrant lock requests bypass the queue and are processed immediately.
 - File-lock acquisition begins only after the request is allowed to proceed.
 
 ## Definitions of Terms
@@ -77,6 +77,8 @@ The `lock file` name is derived from the specified `key`. On Windows, file names
 * **Supports caching of created lock instances to reduce both temporal and spatial overhead.**<br>
   The lock instance is managed by associating it with the `lock key`.
   Additionally, users can specify a maximum number of cache entries, allowing for a balanced trade-off regarding memory usage.
+* **Supports queue management for lock requests to suppress file I/O that would otherwise occur while waiting to acquire a lock.**<br>
+  In scenarios with high levels of lock contention on the same key, performance can be improved by utilizing the queue management feature. Conversely, in cases where no such key contention exists, one may choose not to use the queue management feature.
 * **Callback functions is able to have a parameter to monitor the locking status**, like this:
   ```js
   const ret = await FileLock.withLock('lock key', (monitor) => {
@@ -91,7 +93,15 @@ The `lock file` name is derived from the specified `key`. On Windows, file names
   console.log(ret); // "The operation is completed."
   ```
   Note1: It is not mandatory to interrupt the process when monitor.cancelled is true.<br>
-  Note2: If `options.allowReentry` is true and a reentrant lock is acquired, the `monitor` passed to the initial lock operation (callback) is shared with the subsequent one.
+  Note2: The `monitor` object passed to the top-level lock operation (callback) is also shared during any subsequent nested lock operations. 
+  For example, in the following scenario, Lock A1 is a top-level lock execution, Lock A2 is a nested lock within Lock A1, and Lock A3 is a nested lock within Lock A2. 
+    Furthermore, the same `monitor` is passed to all of these lock callbacks:
+    ```
+    Process A
+       └─ Lock A1
+           └─ Lock A2
+               └─ Lock A3
+    ```
 
 ## Installation
 ```bash

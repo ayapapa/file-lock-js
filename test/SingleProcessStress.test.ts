@@ -156,18 +156,18 @@ describe('Simultaneous lock test for single processes using each key.', () => {
   if (isCI) return;
 
   const options = {
-    sameKeyRatio : 0.0, 
+    sameKeyRatio : 1, 
     queue: true, 
-    maxConcurrency: 100, 
+    maxConcurrency: 1, 
     sleep: 200, 
     jitter: 0.25,
     timeout: 100000,
-    tries: 10
+    tries: 100
   } as Omit<Params, 'n'>;
 
   // 実験
   it("実験", async () => {
-    await singleProcessMultiLockTest({ n: 100, ...options});
+    await singleProcessMultiLockTest({ n: 1, ...options});
   });
 
   /*
