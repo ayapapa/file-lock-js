@@ -1,5 +1,5 @@
 import { type FileLockOptions } from './FileLockOptions.ts';
-import { createFileLockImpl, defaultFileLockConfig, /*defaultFileLockOptions, minimumFileLockOptions, */type CallbackOnLock, type FileLockClass, /*type FileLockRequiredOptions*/ } from './FileLockImpl.ts';
+import { createFileLockImpl, type CallbackOnLock, type FileLockClass } from './FileLockImpl.ts';
 import { type FileLockConfig } from './FileLockConfig.ts';
 
 /**
@@ -116,4 +116,4 @@ export function createFileLock(config?: FileLockConfig): FileLockClass {
   return FileLock;
 }
 
-export { defaultFileLockConfig, type FileLockClass };
+export { type FileLockClass };
