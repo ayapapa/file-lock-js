@@ -219,6 +219,12 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
   
     /**
      * @internal
+     * The history file name.
+     */
+    static readonly #historyId = DateFormatter.format(new Date(), "yyyyMMdd-HHmmss.fff") + '-' + crypto.randomUUID().slice(0, 12);
+
+    /**
+     * @internal
      */
     static #initialized: boolean = false;
 
@@ -234,14 +240,6 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
      */
     static get #historyDir(): string {
       return path.join(FileLockImpl.#lockDir, 'history');
-    }
-
-    /**
-     * @internal
-     * The history file name.
-     */
-    static get #historyId() {
-      return DateFormatter.format(new Date(), "yyyyMMdd-HHmmss.fff") + '-' + crypto.randomUUID().slice(0, 12);
     }
 
     /**
