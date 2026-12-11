@@ -625,7 +625,7 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
       options._filePath   = this.#filePath;
       options._sharerDir  = path.join(dirPath, this.#encodedKey + '.sharer');
       options._sharerLockIntervalMs = Math.max(options._sharerLockIntervalMs ?? 100, 100);
-      options._sharerLocktimeoutMs = Math.max(options._sharerLocktimeoutMs ?? 5000, 0);
+      options._sharerLockTimeoutMs = Math.max(options._sharerLockTimeoutMs ?? 5000, 0);
     }
 
     /**
@@ -1203,7 +1203,7 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
         try { await this.#openSyncExclusively(lockPath, options); return undefined; }
         catch (err) { return err as Error; }
       }, (result: Error | undefined) => result instanceof FileLockError && result.code !== 'ENOENT'/* result !== undefined*/, { 
-        timeout: Date.now() + options._sharerLocktimeoutMs
+        timeout: Date.now() + options._sharerLockTimeoutMs
       },  FixedDelay, {
         base: options._sharerLockIntervalMs, jitterRatio: 0.2,
       });

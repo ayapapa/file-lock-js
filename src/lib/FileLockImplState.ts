@@ -22,5 +22,5 @@ export interface FileLockImplState extends LockBaseInternalState {
    * Default is `5000`.
    * Minimum is `0`.
    */
-  _sharerLocktimeoutMs: number;
+  _sharerLockTimeoutMs: number;
 }
