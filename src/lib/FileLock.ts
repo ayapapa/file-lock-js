@@ -1,6 +1,7 @@
 import { type FileLockOptions } from './FileLockOptions.ts';
 import { createFileLockImpl, type CallbackOnLock, type FileLockClass } from './FileLockImpl.ts';
 import { type FileLockConfig } from './FileLockConfig.ts';
+import { QueueManager } from './QueueManager.ts';
 
 /**
 * A global file-lock object. 
@@ -74,6 +75,11 @@ export function createFileLock(config?: FileLockConfig): FileLockClass {
      */
     public static get numberOfQueues() { return FileLockImpl.numberOfQueues; }
 
+    /** get default QueueManager. */
+    public static get defaultQueueManager(): Readonly<QueueManager> {
+      return FileLockImpl.defaultQueueManager;
+    }
+  
     /** Resets the current settings to their default values. */
     public static resetConfig(): void {
       FileLockImpl.resetConfig();

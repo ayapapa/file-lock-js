@@ -4,8 +4,7 @@ import path from 'node:path';
 import { PrettyConsole } from '@ayapapa-npm/pretty-console-js';
 
 import {createFileLock, type FileLockConfig, type FileLockOptions, type LogProvider, 
-  FileLock, InvalidConfiguration, LockDirectoryCreationFailed, LockDirectoryStatFailed, LockError, QueueManager, 
-  defaultQueueManager} from '../src/index.ts';
+  FileLock, InvalidConfiguration, LockDirectoryCreationFailed, LockDirectoryStatFailed, LockError, QueueManager } from '../src/index.ts';
 import { getHistoryPath, getLockMetaPath, logger, sleepAsync, TestLock } from './FileLockTestCommon.ts'
 import { AssertionError } from 'node:assert';
 
@@ -706,7 +705,7 @@ describe('FileLock.Config', () => {
   it("getConfig().queueManager.", async () => {
     const MyLock = createFileLock();
     const queueManager = MyLock.getConfig().queueManager!;
-    
+    const defaultQueueManager = MyLock.defaultQueueManager;
     expect(queueManager.maxConcurrency).toBe(defaultQueueManager.maxConcurrency);
     expect(queueManager.maxRequests).toBe(defaultQueueManager.maxRequests);
     expect(queueManager.numberOfQueued).toBe(defaultQueueManager.numberOfQueued);

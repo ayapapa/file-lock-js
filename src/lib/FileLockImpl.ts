@@ -16,6 +16,7 @@ import { checkValuesType, getCallStack, includesAllKeysOf/*, sleepAsync*/ } from
 import { type FileLockMeta } from './FileLockMeta.ts'
 import { AlreadyLocked, InvalidConfiguration, InvalidOptions, ReleaseFailed } from './LockBaseErrors.ts';
 import { ExponentialDelay, FixedDelay, retry  } from './RetryDelay.ts';
+import { QueueManager } from './QueueManager.ts';
 
 /**
  * Interface of FileLock.
@@ -27,6 +28,8 @@ export interface FileLockClass {
   get defaultConfig(): FileLockConfig;
   /** Get default options. */
   get defaultOptions(): FileLockOptions;
+  /** get default QueueManager. */
+  get defaultQueueManager(): Readonly<QueueManager>;
   /**Get the history informations. */
   get historyInfo(): Readonly<HistoryInfo>;
   /** Get `lock directory` */

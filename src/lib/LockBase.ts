@@ -10,9 +10,15 @@ import { checkValuesType, includesAllKeysOf } from './Util.ts';
 import { type Monitor } from './LockMonitor.ts';
 import { QueueManager, QueueMaxRequestsExceeded, type QueueRequest, type TimerInfo } from './QueueManager.ts';
 
-export type LockBaseRequiredConfig = Required<Omit<LockBaseConfig, 'logger'>> & { logger: Required<LogProvider> };
+/** 
+ * @internal
+ * Required basic congigurations.
+ */
+type LockBaseRequiredConfig = Required<Omit<LockBaseConfig, 'logger'>> & { logger: Required<LogProvider> };
+
 /**
- * An internal options type consisting only of the required properties of LockBaseOptions.
+ * @internal
+ * Required basic options.
  */
 export type LockBaseRequiredOptions = Required<Pick<LockBaseOptions, 'timeoutMs' | 'ttlMs' | 'allowReentry'>>;
 
@@ -183,6 +189,13 @@ function _resolveLogger(logger: LogProvider/*, debug: boolean*/): Readonly<Requi
  * @abstract
  */
 export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequiredOptions, I extends LockBaseInternalState = LockBaseInternalState>  {
+
+  /**
+   * Default QueueManager instance. 
+   */
+  public static get defaultQueueManager(): Readonly<QueueManager> {
+    return defaultQueueManager;
+  }
 
   /**
    * Number of queues.

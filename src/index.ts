@@ -1,5 +1,5 @@
 	import { type LogProvider } from './lib/LockBaseConfig.ts';
-	import { defaultQueueManager, type CallbackOnLock, type MaybePromise } from './lib/LockBase.ts';
+	import { type CallbackOnLock, type MaybePromise } from './lib/LockBase.ts';
 	import { createFileLock, FileLock, type FileLockClass } from './lib/FileLock.ts';
 	import { FileLockError, LockCompromised, LockDirectoryCreationFailed, LockDirectoryStatFailed, type FileLockErrorCode } from './lib/FileLockErrors.ts';
 	import { AlreadyLocked, DeadlockDetected, InvalidConfiguration, InvalidOptions, LockError, 
@@ -11,7 +11,6 @@
 	import { type HistoryInfo as FileLockHistoryInfo } from './lib/FileLockImpl.ts';
 	export {
 		createFileLock,
-		defaultQueueManager,
 		AlreadyLocked,
 		DeadlockDetected, 
 		FileLock,
@@ -39,7 +38,6 @@
 		type LockMonitor,
 		type LogProvider,
 		type MaybePromise,
-		//type Queue,
 		type QueueMgrConfig,
 		type QueueRequest,
 		type QueueTask,
