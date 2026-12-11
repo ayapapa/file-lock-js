@@ -270,37 +270,6 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
    */
   protected static _copyConfig<T extends LockBaseConfig>(config: T, publicUse: boolean = false): T {
     return _copyConfig(config, publicUse);
-/*
-    const withoutLogger  = { ...config };
-    // Since function objects cannot be copied via `structuredClone`, they are excluded for the time being.
-    const logger = withoutLogger.logger;
-    delete withoutLogger.logger;
-    // Properties with `undefined` values ​​are removed for design reasons.
-    for (const key in withoutLogger) {
-      if (withoutLogger[key] == null) delete withoutLogger[key];
-    }
-    // Adds `logger` to the copied object and returns it.
-    const cloned = structuredClone(withoutLogger);
-    return logger ? Object.assign(cloned, { logger: { ...logger } }) : cloned;
-    //return Object.assign(structuredClone(withoutLogger), { logger });
-*/
-  }
-
-  static #checkValuesType(config: LockBaseConfig) {
-    checkValuesType(config, defaultLockBaseConfig, 'configuration', InvalidConfiguration);
-    const msg = 'The specified configuration contains values of invalid types.';
-    if (config.logger) {
-      REQUIRE(includesAllKeysOf(config.logger, ['trace', 'debug', 'log', 'info', 'warn', 'error']),
-        msg, InvalidConfiguration, { name: 'logger' });
-    }
-    if (config.queueManager) {
-      REQUIRE(includesAllKeysOf(config.queueManager, [
-        'maxConcurrency', 'maxRequests', 'numberOfRequests', 'numberOfUnprocessed', 'numberOfRunning', 
-        'numberOfQueues', 'enqueue', 'numberOfQueued', 'numberOfWaiting'
-      ]), msg, InvalidConfiguration, {
-        name: 'queueManager'
-      });
-    }
   }
 
   /**
@@ -332,9 +301,26 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
     return rConf as T;
   }
 
-  /** 
-   * Instance fieilds. 
+  /**
+   * @internal
+   * Check configuration value types.
    */
+  static #checkValuesType(config: LockBaseConfig) {
+    checkValuesType(config, defaultLockBaseConfig, 'configuration', InvalidConfiguration);
+    const msg = 'The specified configuration contains values of invalid types.';
+    if (config.logger) {
+      REQUIRE(includesAllKeysOf(config.logger, ['trace', 'debug', 'log', 'info', 'warn', 'error']),
+        msg, InvalidConfiguration, { name: 'logger' });
+    }
+    if (config.queueManager) {
+      REQUIRE(includesAllKeysOf(config.queueManager, [
+        'maxConcurrency', 'maxRequests', 'numberOfRequests', 'numberOfUnprocessed', 'numberOfRunning', 
+        'numberOfQueues', 'enqueue', 'numberOfQueued', 'numberOfWaiting'
+      ]), msg, InvalidConfiguration, {
+        name: 'queueManager'
+      });
+    }
+  }
 
   /**
    * @internal
@@ -342,18 +328,10 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
    */
   protected get _acquired() { return this.#acquired };
   
-  /** 
-   * @internal
-   * Lock key
-   */
-  protected get _key() { return this.#key; };
-
   /**
    * @internal
-   *  Logger.
+   * get configurations.
    */
-  protected abstract get _logger(): Required<LogProvider>;
-
   protected abstract get _config(): Readonly<Required<LockBaseConfig>>;
 
   /**
@@ -363,16 +341,25 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
    */
   protected get _id() { return this.#id; }
 
+  /** 
+   * @internal
+   * Lock key
+   */
+  protected get _key() { return this.#key; };
+
+  /**
+   * @internal
+   * get logger.
+   */
+  protected abstract get _logger(): Required<LogProvider>;
+
   /** @internal */
   #acquired: boolean = false;
 
   /** @internal */
   #id: string;
 
-  /** 
-   * @internal
-   * Lock key
-   */
+  /** @internal */
   #key: string;
 
   /**
@@ -386,24 +373,6 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
    * Function to report that an lock compromised error occurred during asynchronous processing.
    */
   #onInterruptRejects: Record<string, ((reason?: unknown) => void)> = {};
-
-  /**
-   * @internal
-   * Task queue dedicated to a key. 
-   * When using this, ensure you use the queue obtained via #getDedicatedQueue().
-   */
-  //#dedicatedQueue: AsyncQueue | undefined = undefined;
-
-/*  #getDedicatedQueue() {
-    if (this.#dedicatedQueue === undefined) {
-     this.#dedicatedQueue = LockBase.#getQueue(this.#key);
-    }
-    return this.#dedicatedQueue!;
-  }
-    */
-  /**
-   *  Instance methods. 
-   */
 
   /**
    * @internal
@@ -424,24 +393,17 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
    */
   // eslint-disable-next-line @typescript-eslint/require-await
   protected async _acquire(options: AllOptions<O, I>): Promise<void> {
-    this._acquireSync(options);
+    return this._acquireSync(options);
   }
  
+  /**
+   * @internal
+   *  
+   */
   protected _acquireSync(_: AllOptions<O, I>): void {
     this.#acquired = true;
   }
 
-  /**
-   * @internal
-   * Outputs a debug log.<br>
-   * Outputs via `logger.log()` only when `_debug` in the configuration (the `config` constructor argument) is set to `true`.
-   * Headers (such as [DEBUG]) are not automatically added.
-   * @param args The arguments passed to `logger.log()`.
-   */
-/*  protected _debugLog(...args: unknown[]): void {
-    this._isDebug && this._logger.log(...args);
-  }
-*/
   /**
    * @internal
    * @abstract
@@ -450,12 +412,12 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
    */
   protected abstract _decReantryCount(_options: AllOptions<O, I>): Promise<void>;
 
- /**
-  * @internal
-  * @abstract
-  * Increment the re-entry lock counter.
-  * @param options Lock options.
-  */
+  /**
+   * @internal
+   * @abstract
+   * Increment the re-entry lock counter.
+   * @param options Lock options.
+   */
   protected abstract _incReantryCount(_options: AllOptions<O, I>): Promise<void>;
 
   /**
@@ -552,7 +514,7 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
    */
   // eslint-disable-next-line @typescript-eslint/require-await
   protected async _release(options: AllOptions<O, I>): Promise<void> {
-    this._releaseSync(options);
+    return this._releaseSync(options);
   }
 
   /**
@@ -583,7 +545,7 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
       const rc = this.#getReentrantContext();
       if (!rc) {
         // Since there is no context for reentrancy lock detection yet, I will create a new context and call `withLock` again within it.
-        return this.#runInNewContext<T>(/*async () => */whithLockInContext/*()*/, options);
+        return this.#runInNewContext<T>(whithLockInContext, options);
       }
 
       // Re-entry lock check.
@@ -615,14 +577,28 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
           options,
         );
       };
-      //const queue = this.#selectQueue(options);
-      //return queue === undefined
-      return this._config.queueManager === undefined
-      ? exec()
-      : this.#enqueue(exec, options)
+
+      return this._config.queueManager === undefined ? exec() : this.#enqueue(exec, options)
     }
 
     return whithLockInContext();
+  }
+
+  /**
+   * @internal
+   * Create a timer for TTL.
+   * @param options Lock options.
+   */
+  #createTtlTimer(options: AllOptions<O, I>): { id: NodeJS.Timeout | null, promise: Promise<unknown> } {
+    let id: NodeJS.Timeout | null = null;
+    const ttlMs = options.ttlMs;
+    const promise = new Promise((_, reject) => {
+      id = setTimeout(() => {
+        reject(new TTLExceeded(undefined, { ttlMs, key: this.#key }));
+      },
+      ttlMs);
+    });
+    return { id, promise };
   }
 
   /**
@@ -671,23 +647,6 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
       } 
       throw err;
     }
-  }
-
-  /**
-   * @internal
-   * Create a timer for TTL.
-   * @param options Lock options.
-   */
-  #createTtlTimer(options: AllOptions<O, I>): { id: NodeJS.Timeout | null, promise: Promise<unknown> } {
-    let id: NodeJS.Timeout | null = null;
-    const ttlMs = options.ttlMs;
-    const promise = new Promise((_, reject) => {
-      id = setTimeout(() => {
-        reject(new TTLExceeded(undefined, { ttlMs, key: this.#key }));
-      },
-      ttlMs);
-    });
-    return { id, promise };
   }
 
   /**
