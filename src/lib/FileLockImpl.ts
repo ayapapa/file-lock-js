@@ -71,16 +71,16 @@ export interface FileLockClass {
 export type FileLockRequiredConfig = Required<Omit<FileLockConfig, 'lockDirectory'>> & Pick<FileLockConfig, 'lockDirectory'>
 
 /**
- * Definition of required properties for the FileLockOtions.
- */
-export type FileLockRequiredOptions = Required<Pick<FileLockOptions, 
-  'pollIntervalMs' | 'heartbeatIntervalMs' | 'heartbeatTtlMs' | 'heartbeatRetryIntervalMs' | 'retriesOnIoErr' | 'retryIoIntervalMs'>> & LockBaseRequiredOptions;
-
-/**
  * Definition of required numeric properties of the FileLockOtions.
  */
 export type FileLockRequiredNumericOptions = Pick<FileLockRequiredOptions, 
   'pollIntervalMs' | 'heartbeatIntervalMs' | 'heartbeatTtlMs' | 'heartbeatRetryIntervalMs' | 'retriesOnIoErr' | 'retryIoIntervalMs'> & LockBaseRequiredNumericOptions;
+
+  /**
+ * Definition of required properties for the FileLockOtions.
+ */
+export type FileLockRequiredOptions = Required<Pick<FileLockOptions, 
+  'pollIntervalMs' | 'heartbeatIntervalMs' | 'heartbeatTtlMs' | 'heartbeatRetryIntervalMs' | 'retriesOnIoErr' | 'retryIoIntervalMs'>> & LockBaseRequiredOptions;
 
 /**
  * History informations.
@@ -127,19 +127,6 @@ export const defaultFileLockOptions : Readonly<FileLockRequiredOptions> = {
 };
 
 /**
- * Definition of the minimum value for required numeric properties of the FileLockOtions.
- */
-export const minimumFileLockOptions: Readonly<FileLockRequiredNumericOptions> = {
-  ...minimumLockBaseOptions,
-  pollIntervalMs:           100,
-  heartbeatIntervalMs:      1000,
-  heartbeatTtlMs:           5000,
-  heartbeatRetryIntervalMs: 100,
-  retriesOnIoErr:           0,
-  retryIoIntervalMs:        100,
-};
-
-/**
  * Default values ​​for FileLockConfig. 
  */
 export const defaultFileLockConfig: Readonly<FileLockRequiredConfig> = {
@@ -151,6 +138,19 @@ export const defaultFileLockConfig: Readonly<FileLockRequiredConfig> = {
   _history:            false,
   _maxHistoryEntries:  100,
   _maxHistoryFiles:    100,
+};
+
+/**
+ * Definition of the minimum value for required numeric properties of the FileLockOtions.
+ */
+export const minimumFileLockOptions: Readonly<FileLockRequiredNumericOptions> = {
+  ...minimumLockBaseOptions,
+  pollIntervalMs:           100,
+  heartbeatIntervalMs:      1000,
+  heartbeatTtlMs:           5000,
+  heartbeatRetryIntervalMs: 100,
+  retriesOnIoErr:           0,
+  retryIoIntervalMs:        100,
 };
 
 /**
@@ -572,14 +572,6 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
 
     /**
      * @internal
-     */
-    /*
-    protected override _getQueueId(options: AllOptions): string {
-      return options._filePath;
-    }
-    */
-    /**
-     * @internal
      * Increment lock counter.
      * @param options   Lock options.
      */
@@ -632,11 +624,6 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
         FileLockImpl.#config.lockDirectory = dirPath;
       options._filePath   = this.#filePath;
       options._sharerDir  = path.join(dirPath, this.#encodedKey + '.sharer');
-      /*
-      options._contextId  = options._filePath;  // Use the file path as the context ID 
-                                                // to avoid issues caused by changes 
-                                                // to the `lock directory` configuration.
-      */
       options._sharerLockIntervalMs = Math.max(options._sharerLockIntervalMs ?? 100, 100);
       options._sharerLocktimeoutMs = Math.max(options._sharerLocktimeoutMs ?? 5000, 0);
     }
@@ -1323,7 +1310,6 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
 
         let reason = lastErr instanceof FileLockError && String(lastErr.code);
         if (reason !== 'EHISTORY' && reason !== 'ERMTEMP') reason = 'EIO';
-        //const reason = lastErr instanceof FileLockError && lastErr.code === 'EHISTORY' ? 'EHISTORY' : 'EIO';
         return { locked: false, reason, cause: lastErr };
       }
 
