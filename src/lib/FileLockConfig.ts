@@ -46,7 +46,7 @@ export interface FileLockConfig extends LockBaseConfig {
    * If `true`, a history of lock information will be appended into a file named `xxxx.json` in the `lock directory`/history/.
    * Default is `false`.
    */
-  history?: boolean;
+  _history?: boolean;
 
   /**
    * @internal
@@ -56,7 +56,7 @@ export interface FileLockConfig extends LockBaseConfig {
    * Minimum is `1`; if a value lower than this is specified, this minimum value is used.
    * Default is `100`.
    */
-  maxHistoryEntries?: number;
+  _maxHistoryEntries?: number;
 
   /**
    * @internal
@@ -66,6 +66,6 @@ export interface FileLockConfig extends LockBaseConfig {
    * Minimum is `1`; if a value lower than this is specified, this minimum value is used.
    * Default is `100`.
    */
-  maxHistoryFiles?: number;
+  _maxHistoryFiles?: number;
 }
 

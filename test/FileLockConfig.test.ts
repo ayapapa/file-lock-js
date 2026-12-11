@@ -25,51 +25,6 @@ afterEach(() => {
   FileLock.setConfig(orgConfig);
 });
 
-/*
-type ConfigSnapshot = Record<string, unknown>;
-
-type ConfigMethodNames = readonly string[];
-*/
-/**
- * コンフィグの値と、公開メソッドの存在を検証する。
- */
-/*
-export function expectConfigObject(
-  actual: Record<string, unknown>,
-  expectedValues: ConfigSnapshot,
-  expectedMethods: ConfigMethodNames = [],
-): void {
-  // 値系プロパティの比較
-  expect(actual).toMatchObject(expectedValues);
-
-  // 操作系メソッドの存在と関数であることを確認
-  for (const methodName of expectedMethods) {
-    expect(actual).toHaveProperty(methodName);
-    expect(actual[methodName]).toEqual(expect.any(Function));
-  }
-}
-
-export function getValueProperties<T extends object>(
-  obj: T,
-): Partial<T> {
-  return Object.fromEntries(
-    Object.entries(obj).filter(
-      ([, value]) => typeof value !== 'function',
-    ),
-  ) as Partial<T>;
-}
-
-export function getFunctionProperties<T extends object>(
-  obj: T,
-): Partial<T> {
-  return Object.fromEntries(
-    Object.entries(obj).filter(
-      ([, value]) => typeof value === 'function',
-    ),
-  ) as Partial<T>;
-}
-*/
-
 export function expectObjectToMatch(
   actual: object,
   expected: object,
@@ -114,133 +69,34 @@ export function expectObjectToMatch(
   }
 }
 
-/*
-export function expectObjectToMatch(
-  actual: object,
-  expected: object,
-): void {
-  const entries = Object.entries(expected);
-
-  // 値系プロパティ
-  const expectedValues = Object.fromEntries(
-    entries.filter(
-      ([, value]) => typeof value !== 'function',
-    ),
-  );
-
-  // 関数系プロパティ
-  const expectedMethods = entries
-    .filter(([, value]) => typeof value === 'function')
-    .map(([key]) => key);
-
-  // 値の比較
-  expect(actual).toMatchObject(expectedValues);
-
-  // メソッドのキーの存在確認
-  for (const key of expectedMethods) {
-    expect(actual).toHaveProperty(key);
-  }
-}
-*/
-
-/*
-export function expectObjectToMatch(
-  actual: object,
-  expected: object,
-): void {
-  const entries = Object.entries(expected);
-
-  // 値系プロパティ
-  const expectedValues = Object.fromEntries(
-    entries.filter(
-      ([, value]) => typeof value !== 'function',
-    ),
-  );
-
-  // 関数系プロパティ
-  const expectedMethods = entries
-    .filter(([, value]) => typeof value === 'function')
-    .map(([key]) => key);
-
-  // 値の比較
-  expect(actual).toMatchObject(expectedValues);
-
-  // メソッドのキーの存在確認
-  for (const key of expectedMethods) {
-    expect(actual).toHaveProperty(key);
-  }
-}
-*/
-
-/*
-export function expectObjectToMatch(
-  actual: object,
-  expected: object,
-): void {
-  const getEntries = (obj: object) => Object.entries(obj);
-
-  const getValueProperties = (obj: object) =>
-    Object.fromEntries(
-      getEntries(obj).filter(
-        ([, value]) => typeof value !== 'function',
-      ),
-    );
-
-  const getFunctionProperties = (obj: object) =>
-    getEntries(obj).filter(
-      ([, value]) => typeof value === 'function',
-    );
-
-  // 値系プロパティを比較
-  const vp1 = getValueProperties(actual);
-  const vp2 = getValueProperties(expected);
-  expect(getValueProperties(actual))
-    .toMatchObject(getValueProperties(expected));
-
-  // 関数系プロパティの存在と関数型を確認
-  for (const [key] of getFunctionProperties(expected)) {
-    expect(actual).toHaveProperty(key);
-    expect(actual[key as keyof typeof actual])
-      .toEqual(expect.any(Function));
-  }
-}
-*/
-
 describe('FileLock.Config', () => {
 
   it('exports public types', () => {
     expectTypeOf<FileLockConfig>().toEqualTypeOf<{
       logger?: LogProvider;
-      _debug?: boolean;
       lockDirectory?: string;
       cache?: boolean;
       maxCacheEntries?: number;
       cacheTtlMs?: number;
       defaultOptions?: FileLockOptions;
-      history?: boolean;
-      maxHistoryEntries?: number;
-      maxHistoryFiles?: number;
       queueManager?: QueueManager | undefined
-      //maxConcurrency?: number;
-      //maxPending?: number;
-      //queue?: boolean;
+      _debug?: boolean;
+      _history?: boolean;
+      _maxHistoryEntries?: number;
+      _maxHistoryFiles?: number;
      }>();
   });
 
   it("`FileLock.setConfig()` works correctly.", () => {
-    //expect.assertions(3);
     FileLock.setConfig(FileLock.defaultConfig);
     expectObjectToMatch(FileLock.getConfig(), FileLock.defaultConfig);
-    //expect(FileLock.getConfig()).toMatchObject(FileLock.defaultConfig);
-    //const lockDirectory = 'hogehoge';
     let config: FileLockConfig = {...FileLock.defaultConfig, /*lockDirectory, */cache: false, logger: new PrettyConsole() };
     FileLock.setConfig(config);
     const newConf = FileLock.getConfig();
     expectObjectToMatch(newConf, config);
-    //expect(newConf).toMatchObject(config);
     config = {...FileLock.defaultConfig, defaultOptions: { ...FileLock.defaultOptions, allowReentry: true } };
     FileLock.setConfig(config);
-    expect(JSON.stringify(FileLock.getConfig())).toBe(JSON.stringify(config));
+    expectObjectToMatch(FileLock.getConfig(), config);
   });
 
   it("`FileLock.resetConfig()` works correctly.", () => {
@@ -257,8 +113,6 @@ describe('FileLock.Config', () => {
     "for a numeric property among the default options, " +
     "the minimum value is set.", () => {
       const conf = {
-        //maxConcurrency:       -1,
-        //maxPending:           -1,
         defaultOptions: {
           timeoutMs:            -1,
           ttlMs:                -1,
@@ -270,8 +124,6 @@ describe('FileLock.Config', () => {
         }
       }
     const exp = {
-      //maxConcurrency:       1,
-      //maxPending:           1, // ★★★指定値を超えたときにエラーを考えないとね！！
       defaultOptions: {
         timeoutMs:            0,
         ttlMs:                1000,
@@ -287,26 +139,6 @@ describe('FileLock.Config', () => {
     expectObjectToMatch(FileLock.getConfig(), exp);
   });
 
-/*
-  it("`You can specify `console` as the logger, " +
-    "and the `fatal` function has been replaced by the `error` function, " +
-    "while the `trace` function has been replaced by the `debug` function.", async () => {
-
-    const retVal = "test_logger", key = retVal;
-    expect.assertions(3);
-    FileLock.setConfig({ logger: console });
-    expect(await FileLock.withLock(key, 
-      async () => {
-        await sleepAsync(500);
-        return retVal;
-      },
-      {}
-    )).toBe(retVal);
-    const lock = TestLock.getLock(key);
-    expect(lock._logger.trace).toBe(lock._logger.debug);
-    expect(lock._logger.fatal).toBe(lock._logger.error);
-  });
-*/
   it("The directory specified in `FileLock.setCondig()` is created.", () => {
     const dir = path.join(process.cwd(), '.lock');
     fs.rmSync(dir, { force: true, recursive: true });
@@ -406,80 +238,12 @@ describe('FileLock.Config', () => {
     }
   });
 
-/* 途中のロックディレクトリ変更禁止のため、本テストは不要
-  it("Changing the directory path while a lock is held does not result in an error.", async () => {
-    const retVal = "changeDir1", key = retVal;
-    FileLock.setConfig({ logger: console });
-    expect(await FileLock.withLock(key, 
-      async () => {
-        FileLock.setConfig({ lockDirectory: path.join(process.cwd(), 'test/tmp') });
-        await sleepAsync(500);
-        return retVal;
-      },
-      {}
-    )).toBe(retVal);
-  });
-*/
-/* 途中のロックディレクトリ変更禁止のため、本テストは不要
-  it("Changing the directory path while a lock is held and subsequently acquiring another same-key lock.", async () => {
-    const retVal = "changeDir2", key = retVal;
-    FileLock.setConfig({ logger: console });
-    expect.assertions(1);
-    try {
-      await FileLock.withLock(key, 
-        async () => {
-          FileLock.setConfig({ lockDirectory: path.join(process.cwd(), 'test/tmp') });
-          await FileLock.withLock(key, 
-            () => {
-              return;
-            }
-          );
-          await sleepAsync(500);
-          return retVal;
-        },
-        {}
-      );
-    }
-    catch (err) {
-      expect(err).instanceOf(DeadlockDetected);
-    }
-  });
-*/
-/* 途中のロックディレクトリ変更禁止のため、本テストは不要
-  it("Changing the directory path while a lock is held and subsequently acquiring another same-key lock.(allowReentry: true)", async () => {
-    const retVal = "changeDir3", key = retVal;
-    FileLock.setConfig({ logger: console });
-    try {
-      expect(await FileLock.withLock(key, 
-        async () => {
-          FileLock.setConfig({ lockDirectory: path.join(process.cwd(), 'test/tmp') });
-          await FileLock.withLock(key, 
-            () => {
-              return;
-            },
-            { allowReentry: true }
-          );
-          await sleepAsync(500);
-          return retVal;
-        },
-      )).toBe(retVal);
-    }
-    catch (err) {
-      expect(err).instanceOf(FileLockError);
-      expect(err).toMatchObject({
-        code: 'EIO',
-        key,
-        message: "Failed to add the lock request to `lock sharer directory`."
-      })
-    }
-  });
-*/
   it("When debug mode is enabled, the history is updated.", async () => {
     const hist = FileLock.historyInfo.historyPath;
     if (fs.existsSync(hist) === false) fs.writeFileSync(hist, '');
     const stat_before = fs.statSync(hist);
     expect.assertions(1);
-    FileLock.setConfig({ _debug: true, history: false });
+    FileLock.setConfig({ _debug: true, _history: false });
     await FileLock.withLock('debug_mode_key', 
       async () => {
         await sleepAsync(500);
@@ -549,86 +313,46 @@ describe('FileLock.Config', () => {
   });
 
   it("maxHistoryEntries: undefined", () => {
-    testConfigMinVal('maxHistoryEntries', 100, undefined);
+    testConfigMinVal('_maxHistoryEntries', 100, undefined);
   });
 
   it("maxHistoryEntries: 0", () => {
-    testConfigMinVal('maxHistoryEntries', 1, 0);
+    testConfigMinVal('_maxHistoryEntries', 1, 0);
   });
 
   it("maxHistoryEntries: -1", () => {
-    testConfigMinVal('maxHistoryEntries', 1, -1);
+    testConfigMinVal('_maxHistoryEntries', 1, -1);
   });
 
   it("maxHistoryEntries: 99", () => {
-    testConfigMinVal('maxHistoryEntries', 99, 99);
+    testConfigMinVal('_maxHistoryEntries', 99, 99);
   });
 
   it("maxHistoryEntries: 101", () => {
-    testConfigMinVal('maxHistoryEntries', 101, 101);
+    testConfigMinVal('_maxHistoryEntries', 101, 101);
   });
 
   it("maxHistoryFiles: undefined", () => {
-    testConfigMinVal('maxHistoryFiles', 100, undefined);
+    testConfigMinVal('_maxHistoryFiles', 100, undefined);
   });
 
   it("maxHistoryFiles: 0", () => {
-    testConfigMinVal('maxHistoryFiles', 1, 0);
+    testConfigMinVal('_maxHistoryFiles', 1, 0);
   });
 
   it("maxHistoryFiles: -1", () => {
-    testConfigMinVal('maxHistoryFiles', 1, -1);
+    testConfigMinVal('_maxHistoryFiles', 1, -1);
   });
 
   it("maxHistoryFiles: 99", () => {
-    testConfigMinVal('maxHistoryFiles', 99, 99);
+    testConfigMinVal('_maxHistoryFiles', 99, 99);
   });
 
   it("maxHistoryFiles: 101", () => {
-    testConfigMinVal('maxHistoryFiles', 101, 101);
-  });
-/*
-  it("maxPending: undefined", () => {
-    testConfigMinVal('maxPending', 100, undefined);
+    testConfigMinVal('_maxHistoryFiles', 101, 101);
   });
 
-  it("maxPending: 0", () => {
-    testConfigMinVal('maxPending', 1, 0);
-  });
-
-  it("maxPending: -1", () => {
-    testConfigMinVal('maxPending', 1, -1);
-  });
-
-  it("maxPending: 99", () => {
-    testConfigMinVal('maxPending', 99, 99);
-  });
-
-  it("maxPending: 101", () => {
-    testConfigMinVal('maxPending', 101, 101);
-  });
-  
-  it("maxConcurrency: undefined", () => {
-    testConfigMinVal('maxConcurrency', 5, undefined);
-  });
-
-  it("maxConcurrency: 0", () => {
-    testConfigMinVal('maxConcurrency', 1, 0);
-  });
-
-  it("maxConcurrency: -1", () => {
-    testConfigMinVal('maxConcurrency', 1, -1);
-  });
-
-  it("maxConcurrency: 99", () => {
-    testConfigMinVal('maxConcurrency', 99, 99);
-  });
-
-  it("maxConcurrency: 101", () => {
-    testConfigMinVal('maxConcurrency', 101, 101);
-  });
-*/
-  function testTypeErrorConfig(name: string | string[], value: unknown | unknown[]) {
+  function testTypeErrorConfig(name: keyof FileLockConfig | (keyof FileLockConfig)[], value: unknown | unknown[]) {
     const conf =  {} as Record<string, unknown>;
     if (typeof name === 'string') {
       conf[name] = value;
@@ -673,30 +397,8 @@ describe('FileLock.Config', () => {
     testTypeErrorConfig('queueManager', ()=>{},  );
     testTypeErrorConfig('queueManager', new LockError(""),  );
   });
-/*
-  it("An error occurs when an config value of a different type is specified(maxPending).", () => {
-    testTypeErrorConfig('maxPending', true, );
-    testTypeErrorConfig('maxPending', 'string', );
-    //testTypeErrorConfig('maxPending', 1234, );
-    testTypeErrorConfig('maxPending', {},  );
-    testTypeErrorConfig('maxPending', [],  );
-    testTypeErrorConfig('maxPending', ()=>{},  );
-    testTypeErrorConfig('maxPending', new LockError(""),  );
-  });
-*/
-/*
-  it("An error occurs when an config value of a different type is specified(maxConcurrency).", () => {
-    testTypeErrorConfig('maxConcurrency', true, );
-    testTypeErrorConfig('maxConcurrency', 'string', );
-    //testTypeErrorConfig('maxConcurrency', 1234, );
-    testTypeErrorConfig('maxConcurrency', {},  );
-    testTypeErrorConfig('maxConcurrency', [],  );
-    testTypeErrorConfig('maxConcurrency', ()=>{},  );
-    testTypeErrorConfig('maxConcurrency', new LockError(""),  );
-  });
-*/
+
   it("An error occurs when an config value of a different type is specified(_debug).", () => {
-    //testTypeErrorConfig('_debug', true, );
     testTypeErrorConfig('_debug', 'string', );
     testTypeErrorConfig('_debug', 1234, );
     testTypeErrorConfig('_debug', {},  );
@@ -707,7 +409,6 @@ describe('FileLock.Config', () => {
 
   it("An error occurs when an config value of a different type is specified(lockDirectory).", () => {
     testTypeErrorConfig('lockDirectory', true, );
-    //testTypeErrorConfig('lockDirectory', 'string', );
     testTypeErrorConfig('lockDirectory', 1234, );
     testTypeErrorConfig('lockDirectory', {},  );
     testTypeErrorConfig('lockDirectory', [],  );
@@ -716,7 +417,6 @@ describe('FileLock.Config', () => {
   });
 
   it("An error occurs when an config value of a different type is specified(cache).", () => {
-    //testTypeErrorConfig('cache', true, );
     testTypeErrorConfig('cache', 'string', );
     testTypeErrorConfig('cache', 1234, );
     testTypeErrorConfig('cache', {},  );
@@ -728,7 +428,6 @@ describe('FileLock.Config', () => {
   it("An error occurs when an config value of a different type is specified(maxCacheEntries).", () => {
     testTypeErrorConfig('maxCacheEntries', true, );
     testTypeErrorConfig('maxCacheEntries', 'string', );
-    //testTypeErrorConfig('maxCacheEntries', 1234, );
     testTypeErrorConfig('maxCacheEntries', {},  );
     testTypeErrorConfig('maxCacheEntries', [],  );
     testTypeErrorConfig('maxCacheEntries', ()=>{},  );
@@ -738,7 +437,6 @@ describe('FileLock.Config', () => {
   it("An error occurs when an config value of a different type is specified(cacheTtlMs).", () => {
     testTypeErrorConfig('cacheTtlMs', true, );
     testTypeErrorConfig('cacheTtlMs', 'string', );
-    //testTypeErrorConfig('cacheTtlMs', 1234, );
     testTypeErrorConfig('cacheTtlMs', {},  );
     testTypeErrorConfig('cacheTtlMs', [],  );
     testTypeErrorConfig('cacheTtlMs', ()=>{},  );
@@ -749,45 +447,40 @@ describe('FileLock.Config', () => {
     testTypeErrorConfig('defaultOptions', true, );
     testTypeErrorConfig('defaultOptions', 'string', );
     testTypeErrorConfig('defaultOptions', 1234, );
-    //testTypeErrorConfig('defaultOptions', {},  );
     testTypeErrorConfig('defaultOptions', [],  );
     testTypeErrorConfig('defaultOptions', ()=>{},  );
-    //testTypeErrorConfig('defaultOptions', new LockError(""),  );
   });
 
   it("An error occurs when an config value of a different type is specified(history).", () => {
-    //testTypeErrorConfig('history', true, );
-    testTypeErrorConfig('history', 'string', );
-    testTypeErrorConfig('history', 1234, );
-    testTypeErrorConfig('history', {},  );
-    testTypeErrorConfig('history', [],  );
-    testTypeErrorConfig('history', ()=>{},  );
-    testTypeErrorConfig('history', new LockError(""),  );
+    testTypeErrorConfig('_history', 'string', );
+    testTypeErrorConfig('_history', 1234, );
+    testTypeErrorConfig('_history', {},  );
+    testTypeErrorConfig('_history', [],  );
+    testTypeErrorConfig('_history', ()=>{},  );
+    testTypeErrorConfig('_history', new LockError(""),  );
   });
  
   it("An error occurs when an config value of a different type is specified(maxHistoryEntries).", () => {
-    testTypeErrorConfig('maxHistoryEntries', true, );
-    testTypeErrorConfig('maxHistoryEntries', 'string', );
-    //testTypeErrorConfig('maxHistoryEntries', 1234, );
-    testTypeErrorConfig('maxHistoryEntries', {},  );
-    testTypeErrorConfig('maxHistoryEntries', [],  );
-    testTypeErrorConfig('maxHistoryEntries', ()=>{},  );
-    testTypeErrorConfig('maxHistoryEntries', new LockError(""),  );
+    testTypeErrorConfig('_maxHistoryEntries', true, );
+    testTypeErrorConfig('_maxHistoryEntries', 'string', );
+    testTypeErrorConfig('_maxHistoryEntries', {},  );
+    testTypeErrorConfig('_maxHistoryEntries', [],  );
+    testTypeErrorConfig('_maxHistoryEntries', ()=>{},  );
+    testTypeErrorConfig('_maxHistoryEntries', new LockError(""),  );
   });
 
   it("An error occurs when an config value of a different type is specified(maxHistoryFiles).", () => {
-    testTypeErrorConfig('maxHistoryFiles', true, );
-    testTypeErrorConfig('maxHistoryFiles', 'string', );
-    //testTypeErrorConfig('maxHistoryFiles', 1234, );
-    testTypeErrorConfig('maxHistoryFiles', {},  );
-    testTypeErrorConfig('maxHistoryFiles', [],  );
-    testTypeErrorConfig('maxHistoryFiles', ()=>{},  );
-    testTypeErrorConfig('maxHistoryFiles', new LockError(""),  );
+    testTypeErrorConfig('_maxHistoryFiles', true, );
+    testTypeErrorConfig('_maxHistoryFiles', 'string', );
+    testTypeErrorConfig('_maxHistoryFiles', {},  );
+    testTypeErrorConfig('_maxHistoryFiles', [],  );
+    testTypeErrorConfig('_maxHistoryFiles', ()=>{},  );
+    testTypeErrorConfig('_maxHistoryFiles', new LockError(""),  );
   });
 
   it("An error occurs when some config values of a different type is specified.", () => {
     testTypeErrorConfig(
-      ['logger', 'queueManager', '_debug', 'lockDirectory', 'cache', 'maxCacheEntries', 'cacheTtlMs', 'defaultOptions', 'history', 'maxHistoryEntries', 'maxHistoryFiles', ], 
+      ['logger', 'queueManager', '_debug', 'lockDirectory', 'cache', 'maxCacheEntries', 'cacheTtlMs', 'defaultOptions', '_history', '_maxHistoryEntries', '_maxHistoryFiles', ], 
       [true,     'string',       {},       [],               1234,   ()=>{},            new LockError(""), true,        'string',  [],                  ()=>{}, ], 
       );
   });
@@ -795,33 +488,19 @@ describe('FileLock.Config', () => {
   it("Set the maximum number of history files to 0.", async () => {
     const key = "MaxHisFiles_0";
     // Even if maxHistoryFiles is set to 0, it is adjusted to 1, so the history file remains.
-    FileLock.setConfig({ maxHistoryFiles: 0, history: false, _debug: false });
+    FileLock.setConfig({ _maxHistoryFiles: 0, _history: false, _debug: false });
     await FileLock.withLock(key, () => {});
     expect(fs.existsSync(getHistoryPath())).toBeTruthy();
   });
-/*
-  it ("Setting { cache: false } results in a new instance being created each time.", () => {
-    FileLock.setConfig({ cache: false });
-    const key = 'CacheFalseKey';
-    expect(TestLock.getFileLock(key)).not.toBe(TestLock.getFileLock(key));
-  });
 
-  it ("Setting { cache: true } results in the reuse of instances.", () => {
-    const key = 'CacheTrueKey';
-    FileLock.setConfig({ cache: true });
-    expect(TestLock.getFileLock(key)).toBe(TestLock.getFileLock(key));
-  });
-*/
-
-// ★★★
-/*
-ロックディレクトリ再設定禁止のテスト
-- １度設定⇒２度目エラー
-- １度設定⇒ロック　⇒　２度目エラー
-- １度設定⇒２度目　同じディレクトリ　エラーなし
-- １度設定⇒ロックー＞２度目　同じディレクトリ　エラーなし
-- 未指定　⇒　ロック　⇒　設定でエラー
-*/
+  /**
+   * Test for preventing reconfiguration of the lock directory:
+   *   - Set once → Second attempt results in an error
+   *   - Set once → Lock → Second attempt results in an error
+   *   - Set once → Second attempt (same directory) → No error
+   *   - Set once → Lock → Second attempt (same directory) → No error
+   *   - Not specified → Lock → Attempt to set results in an error
+   */
   it("update `lock directory`.", () => {
     const lockDirectory = path.resolve('.lock_test');
     const FileLock = createFileLock();
@@ -975,16 +654,9 @@ describe('FileLock.Config', () => {
     catch (err) {
       expect(err).instanceOf(AssertionError);
     }
-    //expect(FileLock1.getConfig()).toMatchObject(config1);
-    //expect(FileLock2.getConfig()).not.toMatchObject(config1);
   });
 
   it("queueManager: undefined.", () => {
-    // ★★★　setConfigが遅延実行されるので、デフォルトのcreationのときだけ、遅延実行にして、このように利用者がcreateするときは、setConfigするようにする。
-    // つまり、非公開？？（この関数はImpl分のみ用意すればよいかな？？）createInternal(config: XXX, setConfig(遅延設定フラグ的な名前にせよ): boolean)とし、
-    // createFileLock(config)が公開されており、実際には、return createInternal(config, true)
-    // そして、内部では、createInternal(config, false)
-    // ★★同じ理由で、createXXImplもそうすべき
     const FileLock = createFileLock({ queueManager: undefined });
     expect(FileLock.numberOfQueues).toBe(0);
   });
@@ -1051,13 +723,7 @@ describe('FileLock.Config', () => {
       type: 'regular'
     }, { timeout: 100, reason: "test" });
     expect(ret).toBeTruthy();
-
     expect(queueManager.numberOfQueues).toBe(defaultQueueManager.numberOfQueues);
-
-    //const hoge = queueManager.numberOfQueues;
-    //const moge = defaultQueueManager.numberOfQueues;
-    //expect(hoge.length).toBe(moge.length);
-    //expect(hoge.every((v, i) => v.id === moge[i].id)).toBeTruthy();
   });
 
 });

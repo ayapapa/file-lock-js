@@ -379,4 +379,4 @@ export class TestLock  {
 
 }
 
-FileLock.setConfig({ logger, history: true, _debug: true });
+FileLock.setConfig({ logger, _history: true, _debug: true });

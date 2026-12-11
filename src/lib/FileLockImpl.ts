@@ -148,9 +148,9 @@ export const defaultFileLockConfig: Readonly<FileLockRequiredConfig> = {
   maxCacheEntries:    100,
   cacheTtlMs:         10000,
   defaultOptions:     { ...defaultFileLockOptions },
-  history:            false,
-  maxHistoryEntries:  100,
-  maxHistoryFiles:    100,
+  _history:            false,
+  _maxHistoryEntries:  100,
+  _maxHistoryFiles:    100,
 };
 
 /**
@@ -182,12 +182,13 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
     }
 
     /**
+     * @internal
      * Get the history informations.
      * @returns Returns the history permission flag, history identifier, history file path, and process identification.
      */
     public static get historyInfo(): Readonly<HistoryInfo> {
       return {
-        historyEnabled: FileLockImpl.#config.history,
+        historyEnabled: FileLockImpl.#config._history,
         historyId: FileLockImpl.#historyId,
         historyPath: FileLockImpl.#historyPath,
         processId: process.pid,
@@ -289,8 +290,8 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
       rConf = Object.assign(curConf, rConf);
       rConf.cacheTtlMs        != null && (rConf.cacheTtlMs = Math.max(rConf.cacheTtlMs, 10000));
       rConf.maxCacheEntries   != null && (rConf.maxCacheEntries  = Math.max(rConf.maxCacheEntries, 1));
-      rConf.maxHistoryEntries != null && (rConf.maxHistoryEntries = Math.max(rConf.maxHistoryEntries, 1));
-      rConf.maxHistoryFiles   != null && (rConf.maxHistoryFiles = Math.max(rConf.maxHistoryFiles, 1));
+      rConf._maxHistoryEntries != null && (rConf._maxHistoryEntries = Math.max(rConf._maxHistoryEntries, 1));
+      rConf._maxHistoryFiles   != null && (rConf._maxHistoryFiles = Math.max(rConf._maxHistoryFiles, 1));
 
       // If defaultOptions is specified, resolve it.
       rConf.defaultOptions && 
@@ -316,7 +317,7 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
       const lockDir = FileLockImpl.#getLockDirPath();
 
       // check `history directory`
-      if (FileLockImpl.#config.history || FileLockImpl.#config._debug) {
+      if (FileLockImpl.#config._history || FileLockImpl.#config._debug) {
         const historyDir =  path.join(lockDir, 'history');
         try {
           fs.mkdirSync(historyDir, { recursive: true });
@@ -686,7 +687,7 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
      * @param options Lock options.
      */
     async #addHistory(meta: FileLockMeta, options: AllOptions) {
-      const maxEntries = FileLockImpl.#config.maxHistoryEntries;
+      const maxEntries = FileLockImpl.#config._maxHistoryEntries;
       const dateTimeStr = DateFormatter.format(new Date());
       const historyFile = FileLockImpl.#historyPath;
       let contents = null;
@@ -713,9 +714,9 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
       // Adjusting the number of history files
       const list = await this.#readdirSync(FileLockImpl.#historyDir, options);
       const names = list.filter(item => item.isFile()).map(item => item.name);
-      if (names.length >= FileLockImpl.#config.maxHistoryFiles) {
+      if (names.length >= FileLockImpl.#config._maxHistoryFiles) {
         names.sort();
-        for( let i = 0; i < names.length - FileLockImpl.#config.maxHistoryFiles; i++) {
+        for( let i = 0; i < names.length - FileLockImpl.#config._maxHistoryFiles; i++) {
           try {
             await this.#unlinkSync(path.join(FileLockImpl.#historyDir, names[i]), options, 'normal', `Failed to remove the history file.`);
           }
@@ -1416,7 +1417,7 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
         throw err;
       }
 
-      if (FileLockImpl.#config.history || this._isDebug) {
+      if (FileLockImpl.#config._history || this._isDebug) {
         await this.#addHistory(meta, options);
       }
     }
@@ -1455,6 +1456,5 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
   }
   return impl;
 }
-
 
 export { type CallbackOnLock };

@@ -217,7 +217,7 @@ describe('FileLock', () => {
 
   it("maxHistoryEntries: 1", async () => {
     const histInfo = FileLock.historyInfo;
-    FileLock.setConfig({ _debug: true, maxHistoryEntries: 1 });
+    FileLock.setConfig({ _debug: true, _maxHistoryEntries: 1 });
     await FileLock.withLock('debug_mode_key', 
       async () => {
         await sleepAsync(100);
@@ -230,7 +230,7 @@ describe('FileLock', () => {
 
   it("maxHistoryEntries: 0", async () => {
     const hist = getHistoryPath();
-    FileLock.setConfig({ _debug: true, maxHistoryEntries: 0 });
+    FileLock.setConfig({ _debug: true, _maxHistoryEntries: 0 });
     await FileLock.withLock('debug_mode_key', 
       async () => {
         await sleepAsync(100);

@@ -208,7 +208,7 @@ describe('FileLockError2', () => {
     
     fs.writeFileSync(histPath, '()');
 
-    FileLock.setConfig({ history: true });
+    FileLock.setConfig({ _history: true });
     
     expect.assertions(3);
     try {
