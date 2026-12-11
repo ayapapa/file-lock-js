@@ -160,77 +160,14 @@ export const defaultFileLockConfig: Readonly<FileLockRequiredConfig> = {
  */
 export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
 
-  //const initialConfig: FileLockConfig = { ...config };
-
   /**
    * @internal
-   * File locking. 
+   * File locking implementation. 
    * Acquires a lock by creating a file derived from the specified key, executes the provided callback, and then releases the lock (by deleting the created file). 
    * While the file exists, no other lock can be acquired for the same key. 
    * Settings such as `timeoutMs` allow for waiting until an unreleased lock is freed. 
    */
   class FileLockImpl extends LockBase<FileLockAllOptions, FileLockImplState> {
-    /** 
-     * Static fields 
-     */
-
-    /**
-     * @internal
-     * FileLock instance cache associated with a key. 
-     */
-    static #cache: Cache<string, FileLockImpl> | null;
-
-    /** 
-     * @internal
-     * Current configurations.
-     */
-    static #config: FileLockRequiredConfig = FileLockImpl._copyConfig(defaultFileLockConfig);
-  
-    static #initialized: boolean = false;
-
-    /**
-     * @internal
-     * The `lock directory`
-     */
-    static get #lockDir(): string { return FileLockImpl.#getLockDirPath(); };
-
-    /**
-     * @internal
-     * The history directory path.
-     */
-    static get #historyDir(): string {
-      return path.join(FileLockImpl.#lockDir, 'history');
-    }
-
-    /**
-     * @internal
-     * The history file name.
-     */
-    static #historyId: string = DateFormatter.format(new Date(), "yyyyMMdd-HHmmss.fff") + '-' + crypto.randomUUID().slice(0, 12);
-
-    /**
-     * @internal
-     * The history file name.
-     */
-    static #historyName: string = `${FileLockImpl.#historyId}.json`;
-
-    /**
-     * @internal
-     * The history file path.
-     */
-    static get #historyPath(): string {
-      return path.join(FileLockImpl.#historyDir, FileLockImpl.#historyName);
-    };
-
-    /** 
-     * Static methods
-     */
-
-    /** Get current configurations. */
-    public static getConfig(): Readonly<FileLockRequiredConfig> {
-      return FileLockImpl._copyConfig(FileLockImpl.#config, true);
-    }
-
     /** Get default configurations. */
     public static get defaultConfig(): Readonly<FileLockRequiredConfig> {
       return FileLockImpl._copyConfig(defaultFileLockConfig, true);
@@ -264,8 +201,67 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
      * @internal
      * Current configurations.
      */
-    protected static get _config(): Readonly<FileLockRequiredConfig> { 
+    protected static override get _config(): Readonly<FileLockRequiredConfig> { 
       return this._copyConfig(this.#config);
+    }
+
+    /**
+     * @internal
+     * FileLock instance cache associated with a key. 
+     */
+    static #cache: Cache<string, FileLockImpl> | null;
+
+    /** 
+     * @internal
+     * Current configurations.
+     */
+    static #config: FileLockRequiredConfig = FileLockImpl._copyConfig(defaultFileLockConfig);
+  
+    /**
+     * @internal
+     */
+    static #initialized: boolean = false;
+
+    /**
+     * @internal
+     * The `lock directory` path.
+     */
+    static get #lockDir(): string { return FileLockImpl.#getLockDirPath(); };
+
+    /**
+     * @internal
+     * The history directory path.
+     */
+    static get #historyDir(): string {
+      return path.join(FileLockImpl.#lockDir, 'history');
+    }
+
+    /**
+     * @internal
+     * The history file name.
+     */
+    static get #historyId() {
+      return DateFormatter.format(new Date(), "yyyyMMdd-HHmmss.fff") + '-' + crypto.randomUUID().slice(0, 12);
+    }
+
+    /**
+     * @internal
+     * The history file name.
+     */
+    static get #historyName() { return `${FileLockImpl.#historyId}.json`; }
+
+    /**
+     * @internal
+     * The history file path.
+     */
+    static get #historyPath(): string {
+      return path.join(FileLockImpl.#historyDir, FileLockImpl.#historyName);
+    };
+
+
+    /** Get current configurations. */
+    public static getConfig(): Readonly<FileLockRequiredConfig> {
+      return FileLockImpl._copyConfig(FileLockImpl.#config, true);
     }
 
     /** Resets the current settings to their default values. */
@@ -280,7 +276,7 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
      * @param config  Lock configurations. 
      */
     public static setConfig(config: FileLockConfig): void {
-      FileLockImpl.#initialize(/*false*/);
+      FileLockImpl.#initialize();
       checkValuesType(config, { ...defaultFileLockConfig, lockDirectory: 'string' }, 'configuration', InvalidConfiguration);
       REQUIRE(config.lockDirectory == null 
         || FileLockImpl.#config.lockDirectory == null 
@@ -292,7 +288,7 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
       // Configure the base settings and receive the resulting resolved settings.
       let rConf = super._setConfig(config);
       const curConf = this._config;
-      rConf = Object.assign(curConf, rConf/*FileLockImpl._copyConfig(rConf)*/);
+      rConf = Object.assign(curConf, rConf);
       rConf.cacheTtlMs        != null && (rConf.cacheTtlMs = Math.max(rConf.cacheTtlMs, 10000));
       rConf.maxCacheEntries   != null && (rConf.maxCacheEntries  = Math.max(rConf.maxCacheEntries, 1));
       rConf.maxHistoryEntries != null && (rConf.maxHistoryEntries = Math.max(rConf.maxHistoryEntries, 1));
@@ -304,7 +300,7 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
 
       FileLockImpl.#config = { ...FileLockImpl._config, ...rConf };
 
-      // chache
+      // cache
       FileLockImpl.#cache?.clear();
       // If cache is enabled, (Re)create cache.
       if (FileLockImpl.#config.cache) {
@@ -343,15 +339,9 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
      */
     public static async withLock<T>(key: string, onLockFn: CallbackOnLock<T>, userOpts: FileLockOptions): Promise<T> {
       REQUIRE(typeof key === 'string' && key !== '', '`key` must be specified as a non-empty string.', InvalidOptions, { name: 'key' });
-      // If defaultOptions is specified in the config, it will be used as the default options.
       const defaultOpts = { ...FileLockImpl.defaultOptions, ...FileLockImpl.getConfig().defaultOptions } as FileLockRequiredOptions;
-      // Resolve options.
       const rOpt = new FileLockOptionsResolver(userOpts, minimumFileLockOptions, defaultOpts).getRequiredOptions();
       return FileLockImpl.#getLock(key).#withLock(onLockFn, rOpt);
-      /*
-      const lock = this.#getLock(key);
-      return lock._withLock(onLockFn, userOpts);
-      */
     }
 
     /**
@@ -417,13 +407,9 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
      * @internal
      * Initialize.
      */
-    static #initialize(/*setInitialConfig: boolean*/): void {
+    static #initialize(): void {
       if (!FileLockImpl.#initialized) {
         FileLockImpl.#initialized = true;
-        /*
-        if (setInitialConfig) 
-          FileLockImpl.setConfig(initialConfig);
-        */
        FileLockImpl._addOnExit(FileLockImpl.#onExitFn);
       } 
     }
@@ -440,29 +426,8 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
       FileLockImpl.#cache?.forEach(value => value.#onExit(code, signal));
     }
 
-    /** 
-     * @internal
-     * Current configurations.
-     */
-    protected override get _config(): Readonly<FileLockRequiredConfig> { 
-      return FileLockImpl._config;
-    }
 
-  /** 
-   * @internal
-   * Get the lock ID.
-   * 
-   * @returns Lock ID.
-   */
-  protected override  get _lockId(): string {
-    // ロックファイルパスを利用する
-    // ただし、Windows環境では大文字小文字の区別が無いため、全て大文字に偏見したもの返す。
-    const p = this.#filePath;
-    // v8 ignore next line
-    return process.platform === 'win32' ? p.toUpperCase() : p;
-  }
-
-  /**
+    /**
      * @internal
      * Heartbeat timer id 
      */
@@ -480,11 +445,31 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
      */
     #heartbeatExpiresAt: number = 0;
 
+    /** 
+     * @internal
+     * Current configurations.
+     */
+    protected override get _config(): Readonly<FileLockRequiredConfig> { 
+      return FileLockImpl._config;
+    }
+
     /**
      * @internal
      */
     protected get _isALiveHeartbeatTimer() {
       return this.#heartbeatTimer != null;
+    }
+
+    /** 
+     * @internal
+     * Get the lock ID.
+     * 
+     * @returns Lock ID.
+     */
+    protected override get _lockId(): string {
+      const p = this.#filePath;
+      // v8 ignore next line
+      return process.platform === 'win32' ? p.toUpperCase() : p;
     }
 
     /**

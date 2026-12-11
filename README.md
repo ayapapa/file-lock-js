@@ -79,6 +79,7 @@ The `lock file` name is derived from the specified `key`. On Windows, file names
   Additionally, users can specify a maximum number of cache entries, allowing for a balanced trade-off regarding memory usage.
 * **Supports queue management for lock requests to suppress file I/O that would otherwise occur while waiting to acquire a lock.**<br>
   In scenarios with high levels of lock contention on the same key, performance can be improved by utilizing the queue management feature. Conversely, in cases where no such key contention exists, one may choose not to use the queue management feature.
+  Another perspective is to use it as a means to limit the number of concurrent file I/O operations and asynchronous tasks occurring within the same process.
 * **Callback functions is able to have a parameter to monitor the locking status**, like this:
   ```js
   const ret = await FileLock.withLock('lock key', (monitor) => {
@@ -130,8 +131,8 @@ const ret = await FileLock.withLock(
 console.log(ret); // "Specify the results if any."
 ```
 
-**Note: `FileLock` is a global object; therefore, its configuration settings are shared across all modules that use it.
-If you require a dedicated object, please use one created via `createFileLock()`.** The following is an example of this.
+**Note: `FileLock` is a global object shared within a process. Consequently, its configuration is shared across all modules, including external ones.
+If you require a dedicated object, please use one created via `createFileLock()`.** For example:
 ```js
 const MyLock = createFileLock({
   lockDirectory: "Specify the directory path where the file containing lock information is stored.",
@@ -143,46 +144,39 @@ const ret = await MyLock.withLock(
 
 
 ## Configurations
-| Name | Type | Default and Min | Description | Notes |
-|---|---|---:|---|---|
-| `cache` | `boolean` | `true` N/A | Enables caching of `FileLock` instances by key. | Set to `false` to disable caching. |
-| `maxCacheEntries` | `number` | `100` `1` | Maximum number of cached instances. | This value is valid only when `cache` is `true`. Values below `1` are treated as `1`. |
-| `cacheTtlMs` | `number` | `10000` `10000` | Cache expiration time in milliseconds. | Values below `10000` use `10000`. |
-| `defaultOptions` | `FileLockOptions` | `default options`[^defaultOptions] N/A | Global default options used by `withLock()`. | Applied when options are not explicitly specified in `withLock()`. |
-| `lockDirectory` | `string` | `<current directory>/.lock` N/A | Directory used to store lock information. | If the directory does not exist and cannot be created, an error is thrown. |
-| `logger` | `LogProvider` | `console` N/A | External logger instance. | Must provide `log`, `trace`, `debug`, `info`, `warn`, and `error`. `fatal` is optional. |
-| `queueManager` | `QueueManager` \| `undefined` | `defaultQueueManager` N/A  | Lock request queue manager. |  `defaultQueueManager`  |
-| `_debug` | `boolean` | `false` N/A | Enables debug mode for this class. | Internal use. When `true`, process-related information is added to the lock info file and history tracking is enabled. |
-| `history` | `boolean` | `false` N/A | Enables lock information history. | Internal debug option. When `true`, history is appended to `xxxx.json` files under `lockDirectory/history/`. |
-| `maxHistoryEntries` | `number` | `100` `1` | Maximum number of history entries to retain. | If exceeded, the oldest entries are removed first. Values below `1` are treated as `1`. |
-| `maxHistoryFiles` | `number` | `100` `1` | Maximum number of history files to retain. | If exceeded, the oldest files are removed first. Values below `1` are treated as `1`. |
-
-> Note:
-> `_debug` and `history` are internal debugging options and are not intended for normal production use.
+| Name | Type | Default and Min | Description |
+|---|---|---:|---|
+| `cache` | `boolean` | `true` N/A | Enables caching of `FileLock` instances by key. |
+| `maxCacheEntries` | `number` | `100` `1` | Maximum number of cached instances. This value is valid only when `cache` is `true`. Values below `1` are treated as `1`. |
+| `cacheTtlMs` | `number` | `10000` `10000` | Cache expiration time in milliseconds. Values below `10000` use `10000`. |
+| `defaultOptions` | `FileLockOptions` | `default options`[^defaultOptions] N/A | Global default options used by `withLock()`. Applied when options are not explicitly specified in `withLock()`. |
+| `lockDirectory` | `string` | `<current directory>/.lock` N/A | Directory used to store lock information. If the directory does not exist and cannot be created, an error is thrown. |
+| `logger` | `LogProvider` | `console` N/A | External logger instance. Must provide `log`, `trace`, `debug`, `info`, `warn`, and `error`. `fatal` is optional. |
+| `queueManager` | `QueueManager` \| `undefined` | `defaultQueueManager` N/A  | Lock request queue manager. |
 
 [^defaultOptions]: You can obtain it using FileLock.defaultOptions.
 
 ## Options
-| Name | Type | Default and Min | Description | Notes |
-|---|---|---:|---|---|
-| `allowReentry` | `boolean` | `false` N/A | Allows re-entering the same lock key within the same process. | Use with care.[^allowReentry] |
-| `heartbeatIntervalMs` | `number` | `1000` `1000` | Heartbeat update interval in milliseconds while the lock is held. | Cannot be used with `heartbeatIntervalSec`. Values below `1000` are treated as `1000`. |
-| `heartbeatIntervalSec` | `number` | Same as `heartbeatIntervalMs` | Heartbeat update interval in seconds while the lock is held. | Cannot be used with `heartbeatIntervalMs`. Internally converted to `heartbeatIntervalMs`. |
-| `heartbeatRetryIntervalMs` | `number` | `100` `100` | Retry interval in milliseconds for failed heartbeat updates. | Cannot be used with `heartbeatRetryIntervalSec`. Values below `100` are treated as `100`. |
-| `heartbeatRetryIntervalSec` | `number` | Same as `heartbeatRetryIntervalMs` | Retry interval in seconds for failed heartbeat updates. | Cannot be used with `heartbeatRetryIntervalMs`. Internally converted to `heartbeatRetryIntervalMs`. |
-| `heartbeatTtlMs` | `number` | `5000` `5000` | Heartbeat validity period in milliseconds. | If the last update is within this period, the process is considered alive. Cannot be used with `heartbeatTtlSec`. Values below `5000` are treated as `5000`. |
-| `heartbeatTtlSec` | `number` | Same as `heartbeatTtlMs` | Heartbeat validity period in seconds. | Cannot be used with `heartbeatTtlMs`. Internally converted to `heartbeatTtlMs`. |
-| `invalidTtlSec` | `number` | Same as `invalidTtlMs` | Expiration period in seconds for invalid lock files and related items. | Cannot be used with `invalidTtlMs`. Internally converted to `invalidTtlMs`. |
-| `invalidTtlMs` | `number` | `Unspecified` `heartbeatTtlMs` | Expiration period in milliseconds for invalid lock files and related items. | If not specified, forced deletion is disabled. Cannot be used with `invalidTtlSec`. Values below `heartbeatTtlMs` are treated as `heartbeatTtlMs`.[^invalidLockFile] |
-| `pollIntervalMs` | `number` | `100` `100` | Polling interval in milliseconds while waiting for the lock. | Cannot be used with `pollIntervalSec`. `0` also falls back to the default value. Values below `100` are treated as `100`. |
-| `pollIntervalSec` | `number` | Same as `pollIntervalMs` | Polling interval in seconds while waiting for the lock. | Cannot be used with `pollIntervalMs`. Internally converted to `pollIntervalMs`. |
-| `retriesOnIoErr` | `number` | `1` `0` | Number of retries for lock file operations after I/O errors. | Values below `0` are treated as `0`. |
-| `retryIoIntervalMs` | `number` | `100` `100` | Retry interval in milliseconds after I/O errors. | Cannot be used with `retryIoIntervalSec`. Values below `100` are treated as `100`. |
-| `retryIoIntervalSec` | `number` | Same as `retryIntervalMs` | Retry interval in seconds after I/O errors. | Cannot be used with `retryIoIntervalMs`. Internally converted to `retryIoIntervalMs`. |
-| `timeoutMs` | `number` | `5000` `0` | Maximum time to wait for acquiring the lock, in milliseconds. | Cannot be used with `timeoutSec`. `0` means no waiting. Values below `0` are treated as `0`. |
-| `timeoutSec` | `number` | Same as `timeoutMs` | Maximum time to wait for acquiring the lock, in seconds. | Cannot be used with `timeoutMs`. Internally converted to `timeoutMs`. |
-| `ttlMs` | `number` | `5000` `1000` | Lock time to live in milliseconds. | If execution exceeds this period, `TTLExceeded` is thrown. Cannot be used with `ttlSec`. Values below `1000` are treated as `1000`. |
-| `ttlSec` | `number` | Same as `ttlMs` | Lock time to live in seconds. | Cannot be used with `ttlMs`. Internally converted to `ttlMs`. |
+| Name | Type | Default and Min | Description |
+|---|---|---:|---|
+| `allowReentry` | `boolean` | `false` N/A | Allows re-entering the same lock key within the same process. Use with care.[^allowReentry] |
+| `heartbeatIntervalMs` | `number` | `1000` `1000` | Heartbeat update interval in milliseconds while the lock is held. Cannot be used with `heartbeatIntervalSec`. Values below `1000` are treated as `1000`. |
+| `heartbeatIntervalSec` | `number` | Same as `heartbeatIntervalMs` | Heartbeat update interval in seconds while the lock is held. Cannot be used with `heartbeatIntervalMs`. Internally converted to `heartbeatIntervalMs`. |
+| `heartbeatRetryIntervalMs` | `number` | `100` `100` | Retry interval in milliseconds for failed heartbeat updates. Cannot be used with `heartbeatRetryIntervalSec`. Values below `100` are treated as `100`. |
+| `heartbeatRetryIntervalSec` | `number` | Same as `heartbeatRetryIntervalMs` | Retry interval in seconds for failed heartbeat updates. Cannot be used with `heartbeatRetryIntervalMs`. Internally converted to `heartbeatRetryIntervalMs`. |
+| `heartbeatTtlMs` | `number` | `5000` `5000` | Heartbeat validity period in milliseconds. If the last update is within this period, the process is considered alive. Cannot be used with `heartbeatTtlSec`. Values below `5000` are treated as `5000`. |
+| `heartbeatTtlSec` | `number` | Same as `heartbeatTtlMs` | Heartbeat validity period in seconds. Cannot be used with `heartbeatTtlMs`. Internally converted to `heartbeatTtlMs`. |
+| `invalidTtlSec` | `number` | Same as `invalidTtlMs` | Expiration period in seconds for invalid lock files and related items. Cannot be used with `invalidTtlMs`. Internally converted to `invalidTtlMs`. |
+| `invalidTtlMs` | `number` | `Unspecified` `heartbeatTtlMs` | Expiration period in milliseconds for invalid lock files and related items. If not specified, forced deletion is disabled. Cannot be used with `invalidTtlSec`. Values below `heartbeatTtlMs` are treated as `heartbeatTtlMs`.[^invalidLockFile] |
+| `pollIntervalMs` | `number` | `100` `100` | Polling interval in milliseconds while waiting for the lock. Cannot be used with `pollIntervalSec`. `0` also falls back to the default value. Values below `100` are treated as `100`. |
+| `pollIntervalSec` | `number` | Same as `pollIntervalMs` | Polling interval in seconds while waiting for the lock. Cannot be used with `pollIntervalMs`. Internally converted to `pollIntervalMs`. |
+| `retriesOnIoErr` | `number` | `1` `0` | Number of retries for lock file operations after I/O errors. Values below `0` are treated as `0`. |
+| `retryIoIntervalMs` | `number` | `100` `100` | Retry interval in milliseconds after I/O errors. Cannot be used with `retryIoIntervalSec`. Values below `100` are treated as `100`. |
+| `retryIoIntervalSec` | `number` | Same as `retryIntervalMs` | Retry interval in seconds after I/O errors. Cannot be used with `retryIoIntervalMs`. Internally converted to `retryIoIntervalMs`. |
+| `timeoutMs` | `number` | `5000` `0` | Maximum time to wait for acquiring the lock, in milliseconds. Cannot be used with `timeoutSec`. `0` means no waiting. Values below `0` are treated as `0`. |
+| `timeoutSec` | `number` | Same as `timeoutMs` | Maximum time to wait for acquiring the lock, in seconds. Cannot be used with `timeoutMs`. Internally converted to `timeoutMs`. |
+| `ttlMs` | `number` | `5000` `1000` | Lock time to live in milliseconds. If execution exceeds this period, `TTLExceeded` is thrown. Cannot be used with `ttlSec`. Values below `1000` are treated as `1000`. |
+| `ttlSec` | `number` | Same as `ttlMs` | Lock time to live in seconds. Cannot be used with `ttlMs`. Internally converted to `ttlMs`. |
 
 [^allowReentry]:
     Controls behavior when the current process attempts to acquire a lock using a key that it already holds. <br>
