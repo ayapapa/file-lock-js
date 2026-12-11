@@ -25,7 +25,7 @@ interface Config {
   /**
    * The maximum number of all requests, including those currently being processed, 
    * for all queues managed by the QueueManager.
-   * Default is 5.　Min is 1.
+   * Default is 500.　Min is 1.
    */
   maxRequests?: number;
 }

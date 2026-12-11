@@ -35,7 +35,7 @@ It coordinates lock acquisition and retry operations to reduce unnecessary file 
 | `lock sharer directory` | A directory that stores the `lock sharer`s. For example, if the lock key is "key001", the directory name with "key001.sharer" is created in the `lock directory`. <br>And it stores the ID of the invocation acquired lock,  and the IDs of reentrant invocations that are allowed to share the lock. <br>In this library, reentrant locking is implemented by adding IDs to this directory instead of incrementing a lock counter. | `lock sharer`, `lock key`, `lock file` |
 | `re-entrant lock` | A lock that allows the same owner to acquire it multiple times without blocking itself. Enable this behavior with `{ allowReentry: true }`. <br>It prevents `self-deadlock` when the same owner acquires the same lock again. <br>It does not prevent `circular deadlocks` between different owners. | `deadlock`, `allowReentry` in [Options](#options) |
 | `deadlock` | It is a state where operations cannot proceed because they keep waiting. <br>A `self-deadlock` is caused by reacquiring the same lock, while `circular deadlock` is caused by different owners waiting on each other.<br>Due to the timeout setting, it will not wait indefinitely; however, this results in a lock acquisition error. | `re-entrant lock`, `timeourMs` or `timeoutSec` in [Options](#options) |
-| `queue manager` | A queuing mechanism for lock requests. This library defines a default queue management object as a global object; however, you can also specify a custom queue management object. | `queueManager` in [Configurations](#configurations), class [QueueMabager](https://github.com/ayapapa/file-lock-js/blob/main/docs/classes/QueueManager.md) |
+| `queue manager` | A queuing mechanism for lock requests. This library defines a default queue management object as a global object; however, you can also specify a custom queue management object. | `queueManager` in [Configurations](#configurations), [QueueManager](#queuemanager), class [QueueManager](https://github.com/ayapapa/file-lock-js/blob/main/docs/classes/QueueManager.md) |
 
 ### `lock directory` structure 
 ```
@@ -152,9 +152,10 @@ const ret = await MyLock.withLock(
 | `maxCacheEntries` | `number` | `100` `1` | Maximum number of cached instances. This value is valid only when `cache` is `true`. Values below `1` are treated as `1`. |
 | `lockDirectory` | `string` | `<current directory>/.lock` N/A | Directory used to store lock information. If the directory does not exist and cannot be created, an error is thrown. |
 | `logger` | `LogProvider` | `console` N/A | External logger instance. Must provide `log`, `trace`, `debug`, `info`, `warn`, and `error`. `fatal` is optional. |
-| `queueManager` | `QueueManager` \| `undefined` | `defaultQueueManager` N/A  | Lock request queue manager. |
+| `queueManager` | `QueueManager` \| `undefined` | `defaultQueueManager[^defaultQueueManager]` N/A  | Lock request queue manager. |
 
 [^defaultOptions]: You can obtain it using FileLock.defaultOptions.
+[^defaultQueueManager]: Created by default [configuration](#configurationqueuemgrconfig).
 
 ## Options
 | Name | Type | Default and Min | Description |
@@ -216,7 +217,7 @@ const ret = await MyLock.withLock(
 
 ## QueueManager
 
-`QueueManager` manages keyed lock-request queues and routes requests through
+[`QueueManager`](https://github.com/ayapapa/file-lock-js/blob/main/docs/classes/QueueManager.md) manages keyed lock-request queues and routes requests through
 the appropriate execution path.
 
 It provides two types of per-key request queues:
@@ -236,6 +237,13 @@ slot already occupied by their parent operation.
 | ------| ------------ | -------------- |
 | Regular lock-request queue | Per-key serialization	| Concurrency-limited execution queue |
 | Nested-lock request queue	| Per-key serialization	| Dedicated nested-lock execution path |
+
+### Configuration(QueueMgrConfig)
+| Name | Type | Default and Min | Description |
+|---|---|---:|---|
+| `maxConcurrency` | `number` | `5` `1` | The maximum number of concurrent top-level executions of independent lock requests. |
+| `maxRequests` | `number` | `500` `1` | The maximum number of all requests, including those currently being processed. |
+
 
 ### Performance Considerations
 
