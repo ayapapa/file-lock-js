@@ -147,9 +147,9 @@ const ret = await MyLock.withLock(
 | Name | Type | Default and Min | Description |
 |---|---|---:|---|
 | `cache` | `boolean` | `true` N/A | Enables caching of `FileLock` instances by key. |
-| `maxCacheEntries` | `number` | `100` `1` | Maximum number of cached instances. This value is valid only when `cache` is `true`. Values below `1` are treated as `1`. |
 | `cacheTtlMs` | `number` | `10000` `10000` | Cache expiration time in milliseconds. Values below `10000` use `10000`. |
 | `defaultOptions` | `FileLockOptions` | `default options`[^defaultOptions] N/A | Global default options used by `withLock()`. Applied when options are not explicitly specified in `withLock()`. |
+| `maxCacheEntries` | `number` | `100` `1` | Maximum number of cached instances. This value is valid only when `cache` is `true`. Values below `1` are treated as `1`. |
 | `lockDirectory` | `string` | `<current directory>/.lock` N/A | Directory used to store lock information. If the directory does not exist and cannot be created, an error is thrown. |
 | `logger` | `LogProvider` | `console` N/A | External logger instance. Must provide `log`, `trace`, `debug`, `info`, `warn`, and `error`. `fatal` is optional. |
 | `queueManager` | `QueueManager` \| `undefined` | `defaultQueueManager` N/A  | Lock request queue manager. |
