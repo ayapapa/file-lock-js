@@ -85,15 +85,6 @@ export abstract class LockBaseOptionsResolver <
     ENSURE_DEBUG(includesAllKeysOf(this.#options, this.#defaultOptions, missings),
       `Missing required option: ${missings}`, InvalidOptions, { name: missings });
     return this.#options as unknown as R;
-    /*
-    if (includesAllKeysOf(this.#options, this.#defaultOptions, missings) {
-      // Ok, so type-cast and return it.
-      return this.#options as unknown as R;
-    }
-    else { // Error
-      throw new InvalidOptions(`Missing required option: ${missings}`, { name: missings })
-    }
-      */
   }
 
   /**

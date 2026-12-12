@@ -5,15 +5,8 @@ export type QueueTask<T> = (id: string) => T | Promise<T>;
  * Queue request.
  */
 export interface QueueRequest<T> {
-  /** 
-   * Request ID. 
-	 * ★★★以下の説明は要らないかもね。。。もしくは、このIDそのものが要らなそうなんだけれど、、リクエストが確かに自分が発行した者か否かを確認するためにいっぱい的に必要とされるもだと思う
-	 * ⇒なので、残すか、、でも、説明は要らないね・
-   * It is strongly recommended to use a value that is uniquely associated with the lock key. 
-   * If your operational setup involves using the same key but different lock directories, 
-   * this ID should be uniquely associated with the lock file path.
-   */
-  id: string; // ★★これ必要ですか？？ｗ　⇒　残すか、、
+  /** Request ID. */
+  id: string;
 
 	/** ★★なくても良いかもね！！
 	 * Context ID. 
