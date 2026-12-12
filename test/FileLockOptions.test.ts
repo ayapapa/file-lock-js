@@ -170,7 +170,7 @@ describe('FileLockOptions test.', () => {
 
   let count = 0;
 
-  // 同時指定不可テスト
+  // Test for mutually exclusive specifications
   async function testOptionConflicting(name: string, eMsg: string) {
     const retVal = "testOptionConflicting_" + String(count++).padStart(2, '0'), key = retVal;
     const opts =  {} as Record<string, number>;
@@ -238,10 +238,7 @@ describe('FileLockOptions test.', () => {
     else {
       name.forEach((n, idx) => { opts[n] = (value as unknown[])[idx]; })
     }
-/*
-    const opts =  {} as Record<string, unknown>;
-    opts[name] = value;
-*/    
+
     try {
       await FileLock.withLock(key, 
         async () => {
@@ -262,14 +259,6 @@ describe('FileLockOptions test.', () => {
         if (typeof name === 'string') expect(err).toMatchObject({ name });
         else expect(err).toMatchObject({ names : name.sort() });
       }
-      /*
-      expect(err).instanceOf(InvalidOptions);
-      expect(err).toMatchObject({ 
-        code: 'EINVAL',
-        name,
-        message: "[REQUIRE] The specified options contains values of invalid types."
-       });
-      */
     }
   }
 
@@ -362,7 +351,6 @@ describe('FileLockOptions test.', () => {
     const options: FileLockOptions = {};
     const addedOpt = {} as Record<string, unknown>;
     addedOpt[key] = value;
-    // テストのため強制型キャスト
     Object.assign(options, addedOpt);
     const or = new FileLockOptionsResolver(options, minimumFileLockOptions, defaultFileLockOptions);
     expect(or).toBeDefined();
@@ -461,56 +449,7 @@ describe('FileLockOptions test.', () => {
     expect(rOpts2.allowReentry).toBe(options.allowReentry);
     expect('_resolvedOpts' in options ? options._resolvedOpts?.allowReentry : "hoge").toBe(options.allowReentry);
   });
-/*
-  class TestOptionResolver extends FileLockOptionsResolver {
-    constructor(options: FileLockOptions, defaultOpts: FileLockRequiredOptions) {
-      super(options, minimumFileLockOptions, defaultOpts);
-    }
 
-    public test_getRequiredOptions_emptyOpts() {
-      this.options = {};
-      return super.getRequiredOptions();
-    }
-
-    public test_getRequiredOptions_noDefaults() {
-      const defOpts = this.defaultOptions as Record<string, unknown>;
-      Object.keys(defOpts).forEach(k => delete defOpts[k]);
-      return super.getRequiredOptions();
-    }
-  }
-  */
-/*
-  it("Calling `getRequiredOptions()` results in an error if an option lacks a required property and no default options have been specified.", () => {
-    const or = new TestOptionResolver({}, FileLock.defaultOptions as FileLockRequiredOptions);
-    expect.assertions(2);
-    try {
-      or.test_getRequiredOptions_emptyOpts();
-    }
-    catch (err) {
-      expect(err).instanceOf(InvalidOptions);
-      expect(err).toMatchObject( {
-        code: 'EINVAL', 
-        message: "Missing required option: allowReentry,heartbeatIntervalMs,heartbeatRetryIntervalMs,heartbeatTtlMs,pollIntervalMs,retriesOnIoErr,retryIoIntervalMs,timeoutMs,ttlMs"
-      })
-    }
-  });
-
-  it("Calling getRequiredOptions() without specifying default options results in an error.", () => {
-    const optionResolver = new TestOptionResolver({}, FileLock.defaultOptions as FileLockRequiredOptions);
-    expect.assertions(2);
-    try {
-      optionResolver.test_getRequiredOptions_noDefaults();
-    }
-    catch (err) {
-      expect(err).instanceOf(InvalidOptions);
-      expect(err).toMatchObject( {
-        code: 'EINVAL', 
-        name: "this.defaultOptions",
-        message: "[REQUIRE] To generate required options, specify `defaultOptions` in the constructor."
-      })
-    }
-  });
-*/
   it("If a value less than the minimum is specified for a numeric option, the minimum value is set.", async () => {
     const opts: FileLockOptions = {
       timeoutMs:                -1,
