@@ -277,14 +277,12 @@ describe('FileLock', () => {
     };
 
     try {
-      //pushPr(key1);
+
       await FileLock.withLock(key1, 
         async () => {
-          //pushPr(key2);
           try {
             await FileLock.withLock(key2, 
               async () => {
-                //pushPr(key3);
                 try {
                   await FileLock.withLock(key3, 
                     async () => {
@@ -312,9 +310,6 @@ describe('FileLock', () => {
     catch (err) {
       prs[0].reject(err);
       console.log(err);
-//      removeLockFiles(key1);
-//      removeLockFiles(key2);
-//      removeLockFiles(key3);
     }
     const results = await Promise.allSettled(prs.map(async p => p.pr));
     for (const r of results) {
@@ -324,9 +319,6 @@ describe('FileLock', () => {
         expect.assert(false, 'ERROR');
       }
     }
-    //expect(results[0].status).toBe('fulfilled');
-    //expect(results[1].status).toBe('fulfilled');
-    //expect(results[2].status).toBe('fulfilled');
     expect(TestLock.isReleasedState(key1)).toBeTruthy();
     expect(TestLock.isReleasedState(key2)).toBeTruthy();
     expect(TestLock.isReleasedState(key3)).toBeTruthy();
@@ -340,11 +332,9 @@ describe('FileLock', () => {
     await FileLock.withLock(key1, 
       async () => {
         // one normal queue, beause of {maxConcurrency: 1}
-        //const n = FileLock.numberOfQueues;
         expect(FileLock.numberOfQueues).toBe(1);
         await FileLock.withLock(key2, async () => {
           // `extra queue` for key2 has been created.
-          //const n = FileLock.numberOfQueues;
           expect(FileLock.numberOfQueues).toBe(2);
           await sleepAsync(100);
         });
@@ -353,8 +343,6 @@ describe('FileLock', () => {
           // `extra queue` for key2 has been created.
           expect(FileLock.numberOfQueues).toBe(2);
           expect(q.numberOfQueues).toBe(FileLock.numberOfQueues);
-          //expect(q.numberOfQueues).toBe(q.numberOfAllQueues);
-          //expect(q.numberOfDedicatedQueues).toBe(0);
           await sleepAsync(100);
         });
         await sleepAsync(100);
@@ -369,33 +357,28 @@ describe('FileLock', () => {
     const key2 = "extra_queue_2";
     const q = new QueueManager({ maxConcurrency: 1 });
     FileLock.setConfig({ queueManager: q });
-    //try {
-      await FileLock.withLock(key1, 
-        async () => {
-          // one normal queue, beause of {maxConcurrency: 1}
-          expect(FileLock.numberOfQueues).toBe(1);
-          await FileLock.withLock(key2, async () => {
-            // `extra queue` for key2 has been created.
-            expect(FileLock.numberOfQueues).toBe(2);
-            await sleepAsync(100);
-          });
-          // once more
-          await FileLock.withLock(key2, async () => {
-            // `extra queue` for key2 has been created.
-            expect(FileLock.numberOfQueues).toBe(2);
-            expect(q.numberOfQueues).toBe(FileLock.numberOfQueues);
-            expect(q.numberOfQueues).toBe(2);
-            //expect(q.numberOfDedicatedQueues).toBe(1);
-            await sleepAsync(100);
-          });
+    await FileLock.withLock(key1, 
+      async () => {
+        // one normal queue, beause of {maxConcurrency: 1}
+        expect(FileLock.numberOfQueues).toBe(1);
+        await FileLock.withLock(key2, async () => {
+          // `extra queue` for key2 has been created.
+          expect(FileLock.numberOfQueues).toBe(2);
           await sleepAsync(100);
-        },
-      );
-    //}
-    //catch (err) {
-    //  console.error(err);
-    //  expect.assert("未到達のはず");
-    //}
+        });
+        // once more
+        await FileLock.withLock(key2, async () => {
+          // `extra queue` for key2 has been created.
+          expect(FileLock.numberOfQueues).toBe(2);
+          expect(q.numberOfQueues).toBe(FileLock.numberOfQueues);
+          expect(q.numberOfQueues).toBe(2);
+          //expect(q.numberOfDedicatedQueues).toBe(1);
+          await sleepAsync(100);
+        });
+        await sleepAsync(100);
+      },
+    );
+
     expect(TestLock.isReleasedState(key1)).toBeTruthy();
     expect(TestLock.isReleasedState(key2)).toBeTruthy();
   });
