@@ -7,10 +7,7 @@ const args: string[] = [];
 for (let i = 2; i < process.argv.length; i++) {
   args.push(process.argv[i]);
 }
-/*
-console.log('process.argv:', process.argv);
-console.log('sub-command args:', args);
-*/
+
 const instruction = {
   'sleep': async () => {
     await sleepAsync(Number(args[1]))
@@ -24,7 +21,7 @@ const instruction = {
     const heartbeatTtlMs = args[5] ? Number(args[5]) : 5000;
     let monitor: LockMonitor;
     const options = { timeoutMs, ttlMs, heartbeatTtlMs };
-    //console.log("## Chile lock options =", options);
+
     await FileLock.withLock(
       key, async (mon) => {
         console.info("Child acquired lock");
@@ -50,14 +47,5 @@ try {
 }
 catch (err) {
   console.error("## Child caught [ERROR]", err); 
-  /*
-  const e = err as Error;
-  console.error("[Child caught ERROR]", { 
-    message: e.message,
-    code: 'code' in e ? e.code : 'none',
-    reason: 'reason' in e ? e.reason : 'none',
-  });
-  */
   process.exit(1);
 }
-//console.log('finished it.')

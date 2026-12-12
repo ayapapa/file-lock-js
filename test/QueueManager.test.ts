@@ -123,9 +123,7 @@ describe('QueueManager', () => {
         //contextId: `queue-${i}`,
         queueId: `queue-${i}`,
         task: async () => {
-        //for (let j = 0; j < 5; j++) {
-          await sleepAsync(500);
-        //}
+        await sleepAsync(500);
         return i;
       },
       //type: 'regular'

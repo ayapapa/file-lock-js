@@ -43,8 +43,7 @@ describe('Testing for conflicts with other processes.', () => {
     expect.assertions(3);
 
     try {
-      //await sleepAsync(500);
-      child.cid.kill(); // 何を指定しても強制終了となるようだ。
+      child.cid.kill();
       await child.promise;
     }
     catch(err) {

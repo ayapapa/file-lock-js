@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, it, vi } from 'vitest';
 
 import { FileLock, type FileLockConfig } from '../src/index.ts';
-import {  eachAfterStressTest,  init, isCI, report, resetExecResources, testMultiProcess } from './FileLockTestCommon.ts';
+import { eachAfterStressTest,  init, isCI, report, resetExecResources, testMultiProcess } from './FileLockTestCommon.ts';
 
 
 let orgConfig: FileLockConfig;
