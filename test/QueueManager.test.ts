@@ -47,7 +47,7 @@ describe('QueueManager', () => {
     for (let i = 0; i < n; i++) {
       pr.push(qm.enqueue({
         id: `queue-${i}`, 
-        contextId: `queue-${i}`,
+        //contextId: `queue-${i}`,
         queueId: `queue-${i}`,
         task: async () => {
         //for (let j = 0; j < 5; j++) {
@@ -84,7 +84,7 @@ describe('QueueManager', () => {
     for (let i = 0; i < n; i++) {
       pr.push(qm.enqueue({
         id: `queue-${i}`, 
-        contextId: `queue-${i}`,
+        //contextId: `queue-${i}`,
         queueId: `queue-${i}`,
         task: async () => {
         //for (let j = 0; j < 5; j++) {
@@ -120,7 +120,7 @@ describe('QueueManager', () => {
     for (let i = 0; i < n; i++) {
       pr.push(qm.enqueue({
         id: `queue-${i}`,
-        contextId: `queue-${i}`,
+        //contextId: `queue-${i}`,
         queueId: `queue-${i}`,
         task: async () => {
         //for (let j = 0; j < 5; j++) {

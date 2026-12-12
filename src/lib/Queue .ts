@@ -8,21 +8,10 @@ export interface QueueRequest<T> {
   /** Request ID. */
   id: string;
 
-	/** ★★なくても良いかもね！！
-	 * Context ID. 
-	 * これは、トップレベルの実行単位を識別するものであり、ネストロックの判定に利用されます。例えば、ある処理の中で複数のロックを取得する場合、同じコンテキストIDを使用することで、ネストロックの判定が可能になります。
-	 * It is strongly recommended to use a value that is uniquely associated with the lock key. 
-	 * If your operational setup involves using the same key but different lock directories, 
-	 * this ID should be uniquely associated with the lock file path.
-	 */
-  contextId: string;
-
   /** The unique identifier for the queue which the request belongs to. */
   queueId: string;
 
-  /** 
-   * The task to be executed.
-   */
+  /** The task to be executed. */
   task: QueueTask<T>;
 }
 
@@ -48,18 +37,11 @@ interface QueueItem<T> {
 export abstract class AsyncQueueBase {
 
 	readonly #queue: QueueItem<unknown>[] = [];
-	//#running = false;
 	readonly #id: string;
-	//readonly #parallelQueue: ParallelAsyncQueue;
 
 	/** Id of this queue. */
 	public get id(): string { return this.#id; }
 
-	/** Number of all (pending and running) entries. */
-	/*public get numberOfEntries(): number { 
-		return this.numberOfQueued + this.numberOfRunning;
-	}
-	*/
 	/** Number of queued entries. */
 	public get numberOfQueued(): number { 
 		return this.#queue.length;
@@ -68,12 +50,6 @@ export abstract class AsyncQueueBase {
 	/** Number of running entries. */
 	public abstract get numberOfRunning(): number;
 
-	/** @internal */
-/*
-	protected get _queue(): QueueItem<unknown>[] {
-		return this.#queue;
-	}
-*/
 	/**
 	 * Constructor for the asynchronous task queue.
 	 * @param id 
@@ -85,7 +61,7 @@ export abstract class AsyncQueueBase {
 	/** 
 	 * Add a task to the queue. 
 	 * Added tasks are executed sequentially.
-	 * @param task Task to add to the queue.
+	 * @param request Request.
 	 * @param timerInfo Information on the maximum wait time for tasks.
 	 */
 	public async enqueue<T>(request: QueueRequest<T>, timerInfo: { timeout: number, reason: unknown }): Promise<T> {
@@ -109,15 +85,25 @@ export abstract class AsyncQueueBase {
 		});
 	}
 
+	/** 
+	 * @internal
+	 * Start requested task.
+	 */
 	protected abstract _startTask(): void;
+
+	/** 
+	 * @internal
+	 * Complete requested task.
+	 */
 	protected abstract _completeTask(): void;
+
 	/**
 	 * @internal 
-	 * Execute the following task. 
+	 * Execute the task of the next request. 
 	 */
 	protected async _processNext(): Promise<void> {
 		if (!this._canProceed()) return; 
-		const item = this.#queue.shift(); // ★　あとで見直すかも！　キューから削除するのは、最後にする可能性あり！！
+		const item = this.#queue.shift();
 		if (!item) return;
 		this._startTask();
 		try {
@@ -128,8 +114,16 @@ export abstract class AsyncQueueBase {
 		}
 	}
 
+	/**
+	 * @internal
+	 * Check if next request can be executed.
+	 */
 	protected abstract _canProceed(): boolean;
 
+	/**
+	 * @internal
+	 * Execute a task.
+	 */
 	protected async _execTask<T>(item: QueueItem<T>): Promise<void> {
 		try {
 			item.timer != null && clearTimeout(item.timer);
@@ -140,6 +134,10 @@ export abstract class AsyncQueueBase {
 		}
 	}
 
+	/**
+	 * @internal
+	 * Task execution logic for each subclass.
+	 */
 	protected abstract _execTaskInternal<T>(item: QueueItem<T>): Promise<T>;
 
 	/**
@@ -171,34 +169,6 @@ export class AsyncQueue extends AsyncQueueBase {
 		this.#parallelQueue = parallelQueue;// ?? new ParallelAsyncQueue('ParallelQueue', 1);
 	}
 
-	/** 
-	 * Add a task to the queue. 
-	 * Added tasks are executed sequentially.
-	 * @param task Task to add to the queue.
-	 * @param timerInfo Information on the maximum wait time for tasks.
-	 */
-	/*
-	public async enqueue<T>(task: QueueTask<T>, timerInfo: { timeout: number, reason: unknown }): Promise<T> {
-		const start = Date.now();
-		return new Promise<T>((resolve, reject) => {
-			const item = {
-				task,
-				resolve: resolve as (value: unknown) => void,
-				reject,
-				enqueuedAt: start,
-				timeout: timerInfo.timeout,
-				reason: timerInfo.reason,
-				timer: setTimeout(() => {
-					const index = this._queue.indexOf(item);
-					(index !== -1) &&	this._queue.splice(index, 1);
-					reject(timerInfo.reason);
-				}, timerInfo.timeout),
-			}
-			this.#push(item);
-			void this._processNext();
-		});
-	}
-*/
 	protected override _startTask(): void {
 		this.#running = true;
 	}
@@ -207,38 +177,10 @@ export class AsyncQueue extends AsyncQueueBase {
 		this.#running = false;
 	}
 
-	/**
-	 * @internal 
-	 * Execute the following task. 
-	 */
-/*	protected async _processNext(): Promise<void> {
-		const item = this._nextItem();
-		if (!item) return;
-
-	
-		try {
-			await this._execTask(item);
-		} finally {
-			this.#running = false;
-			void this._processNext();
-		}
-	}
-*/
 	protected override _canProceed(): boolean {
 		return !this.#running;
 	}
 
-	/*
-	protected async _execTask<T>(item: QueueItem<T>): Promise<void> {
-		try {
-			item.timer != null && clearTimeout(item.timer);
-			const result = await this._execTaskInternal(item);
-			item.resolve(result);
-		} catch (error) {
-			item.reject(error);
-		}
-	}
-*/
 	protected async _execTaskInternal<T>(item: QueueItem<T>): Promise<T> {
 		if (this.#parallelQueue) {
 			const timeout = item.timeout - (Date.now() - item.enqueuedAt);
@@ -248,18 +190,9 @@ export class AsyncQueue extends AsyncQueueBase {
 		return await item.request.task(item.request.id);
 	}
 
-
-	/**
-	 * @internal
-	 * @param item	An item to be queued. 
-	 */
-	/*
-	#push(item: QueueItem<unknown>): void {
-		this.#queue.push(item);
-	}
-		*/
 }
 
+/** Queue with a concurrency limit. */
 export class ParallelAsyncQueue extends AsyncQueueBase {
 	readonly #maxConcurrency: number = 1;
 	#nRunning = 0;
@@ -285,7 +218,6 @@ export class ParallelAsyncQueue extends AsyncQueueBase {
 
 	protected override _startTask(): void {
 		this.#nRunning++;
-		//console.log(`ParallelAsyncQueue: ${this.id} - _startTask(): #nRunning = ${this.#nRunning}`);
 	}
 	
 	protected override _completeTask(): void {
@@ -300,6 +232,3 @@ export class ParallelAsyncQueue extends AsyncQueueBase {
 	}
 
 }
-
-//const parallelQueue = new ParallelAsyncQueue('ParallelQueue', 5);
-

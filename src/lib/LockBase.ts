@@ -624,7 +624,6 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
     try {
       return await this._config.queueManager!.enqueue<T>({
         id: options._sharerId,
-        contextId: options._contextId, // ★★★　見直し
         queueId: options._queueId,
         task: cb,
         type: this.#isNested ? 'nested' : 'regular',

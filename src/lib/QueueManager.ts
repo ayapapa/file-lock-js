@@ -1,6 +1,5 @@
 import { AsyncQueue, ParallelAsyncQueue, type QueueRequest as Request, type QueueTask } from './Queue .ts';
 
-
 /**
  * Queue manager configuration.
  */
@@ -51,7 +50,7 @@ export interface QueueRequest<T> extends Request<T> {
 /**
  * Queue definition.
  */
-/*export */interface Queue {
+interface Queue {
   /** 
    * The unique identifier for the queue. 
    * It is the same as the request ID.
@@ -76,15 +75,6 @@ export interface TimerInfo {
   reason: unknown;
 }
 
-/** ★★★あとで削除する
- * A class that manages lock request queues. 
- * 
- * There are two types of queues: one or more `regular queues` and one or more `dedicated queues`. 
- * - `regular queues`:   These are called `regular queue(s)`. These are created and maintained based on 
- * the `maxConcurrency` setting passed to the constructor.
- * - `dedicated queues`: These are called `dedicated queue(s)`, and are created via `getQueue()` 
- * whenever a specific (special) queue is required for a particular use case. 
- */
 /**
  * A class that manages lock request queues. 
  * 
@@ -109,7 +99,6 @@ export class QueueManager {
   readonly #config: Required<Config>;
   readonly #regularQueues = new Map<string, AsyncQueue>();
   readonly #nestedQueues = new Map<string, AsyncQueue>();
-  //readonly #queues: AsyncQueue[] = [];
   readonly #parallelQueue;
 
   /** Get max concurrency. */
@@ -117,19 +106,6 @@ export class QueueManager {
 
   /** Get the maximum number of all requests, including those currently being executed. */
   public get maxRequests() { return this.#config.maxRequests };
-
-  /** Get number of all queues. */
-  /*
-  public get numberOfAllQueues() {
-    return this.numberOfQueues + this.numberOfDedicatedQueues;
-  }
-  */
-  /** Get number of dedicated queues. */
-  /*
-  public get numberOfDedicatedQueues() {
-    return this.#dedicatedQueues.size;
-  }
-    */
 
   /** Get number of queued task entries. */
   public get numberOfQueued() {
@@ -139,7 +115,6 @@ export class QueueManager {
 
   /** Get number of regular queues. */
   public get numberOfQueues() {
-    //return this.#queues.length;
     return this.#regularQueues.size + this.#nestedQueues.size;
   }
 
@@ -150,10 +125,6 @@ export class QueueManager {
 
   /** Get number of running entries. */
   public get numberOfRunning() {
-    /*
-    return this.#getNumberOfRunning(this.#queues) 
-    + this.#getNumberOfRunning(this.#dedicatedQueues);
-    */
    return this.#getNumberOfRunning(this.#nestedQueues) 
     + this.#parallelQueue.numberOfRunning;
   }
@@ -183,10 +154,6 @@ export class QueueManager {
     conf.maxRequests = Math.max(conf.maxRequests, 1);
     this.#config = conf as Required<Config>;
     this.#parallelQueue = new ParallelAsyncQueue('parallelQueue', this.#config.maxConcurrency);
-    /*
-    for(let i = 0; i < this.#config.maxConcurrency; i++)
-      this.#queues.push(new AsyncQueue(Math.random().toString(36).slice(2)));
-    */
   }
 
   /**
@@ -204,21 +171,6 @@ export class QueueManager {
     return this.#getQueue(request.queueId, type).enqueue<T>(request, timerInfo);
   }
 
-  /** Get an array of enqueue functions, ordered by the number of entries (in ascending order). */
-  /*
-  public getCandidates(): Queue[] {
-    const q = [...this.#queues];
-    return q.sort((a, b) => a.numberOfEntries - b.numberOfEntries)
-    .map(q => {
-      return {
-        id: q.id,
-        enqueue: async <T>(task: QueueTask<T>, timerInfo: TimerInfo) => {
-          return this.#enqueue<T>(q, task, timerInfo);
-        }
-      }
-    });
-  }
-*/
   /** 
    * Get a dedicated queue 
    * @param id  An identifier for a dedicated queue. It is recommended to use one that is uniquely linked to the lock key.
