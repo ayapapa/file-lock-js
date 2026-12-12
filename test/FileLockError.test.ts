@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { getLockMeta, getLockMetaPath, removeLockFiles, setLockMeta, sleepAsync, TestLock  } from './FileLockTestCommon.ts';
 import { AlreadyLocked, type FileLockConfig, DeadlockDetected, FileLock, FileLockError, LockDirectoryCreationFailed, 
   LockDirectoryStatFailed, LockError, InvalidConfiguration, InvalidOptions, LockCompromised, PendingLocksExceeded, 
-  QueueManager, /*QueueWaitTimeout, */ReleaseFailed, TTLExceeded, type LockMonitor } from '../src/index.ts';
+  QueueManager, ReleaseFailed, TTLExceeded, type LockMonitor } from '../src/index.ts';
 
 let orgConfig: FileLockConfig;
 beforeEach(() => {
@@ -364,7 +364,6 @@ describe('FileLockError', () => {
     testNoParamsError(DeadlockDetected  , "A deadlock was detected.");
   });
 
-  //LockDirectoryAccessFailed 
   it("Instantiating an error class without parameters results in the default message.(LockDirectoryStatFailed).", () => {
     testNoParamsError(LockDirectoryStatFailed  , "Failed to check the status of the `lock directory`.");
   });
@@ -373,7 +372,6 @@ describe('FileLockError', () => {
     testNoParamsError(LockDirectoryCreationFailed  , "Failed to create the `lock directory`.");
   });
 
-  //LockCompromised 
   it("Instantiating an error class without parameters results in the default message.(LockCompromised).", () => {
     testNoParamsError(LockCompromised, "The lock was compromised during the locking process.");
   });
