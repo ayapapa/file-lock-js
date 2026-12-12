@@ -6,7 +6,7 @@
 
 # Class: QueueMaxRequestsExceeded
 
-Defined in: [src/lib/QueueManager.ts:279](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/QueueManager.ts#L279)
+Defined in: [src/lib/QueueManager.ts:231](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/QueueManager.ts#L231)
 
 Max requests exceeded error.
 
@@ -20,7 +20,7 @@ Max requests exceeded error.
 
 > **new QueueMaxRequestsExceeded**(`maxRequests`): `QueueMaxRequestsExceeded`
 
-Defined in: [src/lib/QueueManager.ts:281](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/QueueManager.ts#L281)
+Defined in: [src/lib/QueueManager.ts:233](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/QueueManager.ts#L233)
 
 #### Parameters
 
@@ -54,7 +54,7 @@ Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:26
 
 > **maxRequests**: `number`
 
-Defined in: [src/lib/QueueManager.ts:280](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/QueueManager.ts#L280)
+Defined in: [src/lib/QueueManager.ts:232](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/QueueManager.ts#L232)
 
 ***
 

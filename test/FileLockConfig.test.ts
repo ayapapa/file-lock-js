@@ -716,7 +716,6 @@ describe('FileLock.Config', () => {
 
     const ret = await queueManager.enqueue<boolean>({
       id: "test",
-      contextId: "test",
       queueId: "test",
       task: () => { return true;},
       type: 'regular'

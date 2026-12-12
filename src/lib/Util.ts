@@ -1,4 +1,3 @@
-//import type { LockBase } from "./LockBase.ts";
 import { type LockBaseConfig } from "./LockBaseConfig.ts";
 import { type LockBaseOptions } from "./LockBaseOptions.ts";
 import { REQUIRE, REQUIRE_DEBUG, type ErrorClassType } from "./Contracts.ts";
@@ -31,11 +30,11 @@ export async function sleepAsync(ms: number) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-/**
- * @internal
- * Synchronous sleep. 
- */
-/*
+///**
+// * @internal
+// * Synchronous sleep. 
+// */
+/* ##unused##
 export function sleepSync(ms: number) {
   const sab = new SharedArrayBuffer(4);
   const int32 = new Int32Array(sab);
@@ -120,7 +119,7 @@ export function checkValuesType<T extends (LockBaseConfig | LockBaseOptions)>(ta
     else return true;
   }, msg, ErrorClass, { name: badKeys.length === 1 ? badKeys[0] : badKeys });
 }
-/*
+/* ##unused##
 export function checkValuesType<T extends (LockBaseConfig | LockBaseOptions)>(target: T, reference: T, type: 'options' | 'configuration', ErrorClass: ErrorClassType) {
   let badKeys = [] as string[];
   const msg = `The specified ${type} contains values of invalid types.`;

@@ -6,7 +6,7 @@
 
 # Interface: FileLockHistoryInfo
 
-Defined in: [src/lib/FileLockImpl.ts:88](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/FileLockImpl.ts#L88)
+Defined in: [src/lib/FileLockImpl.ts:91](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/FileLockImpl.ts#L91)
 
 History informations.
 
@@ -16,7 +16,7 @@ History informations.
 
 > **historyEnabled**: `boolean`
 
-Defined in: [src/lib/FileLockImpl.ts:89](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/FileLockImpl.ts#L89)
+Defined in: [src/lib/FileLockImpl.ts:92](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/FileLockImpl.ts#L92)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [src/lib/FileLockImpl.ts:89](https://github.com/ayapapa/file-lock-js
 
 > **historyId**: `string`
 
-Defined in: [src/lib/FileLockImpl.ts:90](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/FileLockImpl.ts#L90)
+Defined in: [src/lib/FileLockImpl.ts:93](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/FileLockImpl.ts#L93)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: [src/lib/FileLockImpl.ts:90](https://github.com/ayapapa/file-lock-js
 
 > **historyPath**: `string`
 
-Defined in: [src/lib/FileLockImpl.ts:91](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/FileLockImpl.ts#L91)
+Defined in: [src/lib/FileLockImpl.ts:94](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/FileLockImpl.ts#L94)
 
 ***
 
@@ -40,4 +40,4 @@ Defined in: [src/lib/FileLockImpl.ts:91](https://github.com/ayapapa/file-lock-js
 
 > **processId**: `number`
 
-Defined in: [src/lib/FileLockImpl.ts:92](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/FileLockImpl.ts#L92)
+Defined in: [src/lib/FileLockImpl.ts:95](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/FileLockImpl.ts#L95)

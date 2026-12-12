@@ -6,7 +6,7 @@
 
 # Class: LockError\<C\>
 
-Defined in: [src/lib/LockBaseErrors.ts:11](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/LockBaseErrors.ts#L11)
+Defined in: [src/lib/LockBaseErrors.ts:11](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/LockBaseErrors.ts#L11)
 
 Basic lock handling error.
 
@@ -36,7 +36,7 @@ Basic lock handling error.
 
 > **new LockError**\<`C`\>(`msg`, `params?`): `LockError`\<`C`\>
 
-Defined in: [src/lib/LockBaseErrors.ts:20](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/LockBaseErrors.ts#L20)
+Defined in: [src/lib/LockBaseErrors.ts:20](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/LockBaseErrors.ts#L20)
 
 Constructor.
 
@@ -88,7 +88,7 @@ Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:26
 
 > **code**: `string` = `'ELOCK'`
 
-Defined in: [src/lib/LockBaseErrors.ts:12](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/LockBaseErrors.ts#L12)
+Defined in: [src/lib/LockBaseErrors.ts:12](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/LockBaseErrors.ts#L12)
 
 ***
 

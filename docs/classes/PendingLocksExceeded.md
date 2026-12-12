@@ -6,7 +6,7 @@
 
 # Class: PendingLocksExceeded
 
-Defined in: [src/lib/LockBaseErrors.ts:171](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/LockBaseErrors.ts#L171)
+Defined in: [src/lib/LockBaseErrors.ts:171](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/LockBaseErrors.ts#L171)
 
 An error that occurs when the maximum number of all lock requests, including those currently being processed.
 
@@ -20,7 +20,7 @@ An error that occurs when the maximum number of all lock requests, including tho
 
 > **new PendingLocksExceeded**(`msg?`, `params?`): `PendingLocksExceeded`
 
-Defined in: [src/lib/LockBaseErrors.ts:179](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/LockBaseErrors.ts#L179)
+Defined in: [src/lib/LockBaseErrors.ts:179](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/LockBaseErrors.ts#L179)
 
 Constructor.
 
@@ -76,7 +76,7 @@ Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:26
 
 > **code**: `string` = `'ELOCK'`
 
-Defined in: [src/lib/LockBaseErrors.ts:12](https://github.com/ayapapa/file-lock-js/blob/849576dd6ff6dd00be6b1e56455f06496371ad21/src/lib/LockBaseErrors.ts#L12)
+Defined in: [src/lib/LockBaseErrors.ts:12](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/LockBaseErrors.ts#L12)
 
 #### Inherited from
 

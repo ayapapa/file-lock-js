@@ -46,7 +46,6 @@
 
 ## Variables
 
-- [defaultQueueManager](variables/defaultQueueManager.md)
 - [FileLock](variables/FileLock.md)
 
 ## Functions
