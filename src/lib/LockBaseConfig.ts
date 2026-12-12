@@ -9,7 +9,6 @@ export interface LockBaseConfig {
   /**
    * External logger. 
    * Default is `console`.
-   * 
    */
   logger?: LogProvider;
 
@@ -20,25 +19,6 @@ export interface LockBaseConfig {
    * The default value is the process-wide default queue manager (`QueueManager({ maxConcurrency: 5, maxPending: 500 })`).
    */
   queueManager?: QueueManager | undefined;
-  /**
-   * Whether or not to use a lock request queue.
-   * Default is true.
-   */
-  //queue?: boolean;
-
-  /**
-   * The max number of lock requests allowed at a time.
-   * Valid only when `queue` is `true`.
-   * Default is 500.　Min is 1.
-   */
-  //maxPending?: number;
-
-  /**
-   * The number of lock requests that can be processed concurrently.
-   * Valid only when `queue` is `true`. Therefore, this corresponds to the number of queues.
-   * Default is 5. Min is 1. 
-   */
-  //maxConcurrency?: number;
 
   /**
    * @internal

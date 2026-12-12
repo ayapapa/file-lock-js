@@ -242,7 +242,7 @@ describe('FileLock', () => {
     expect(Object.keys(h).length).toBe(1);
   });
 
-  it("queue: false", async () => {
+  it("queueManager: undefined", async () => {
     const key = "queue_false";
     FileLock.setConfig({ queueManager: undefined });
     await FileLock.withLock(key, 
@@ -250,6 +250,8 @@ describe('FileLock', () => {
         await sleepAsync(100);
       },
     );
+    const c = FileLock.getConfig();
+    expect('queueManager' in c && c.queueManager === undefined).toBeTruthy();
     expect(TestLock.isReleasedState(key)).toBeTruthy();
   });
 
