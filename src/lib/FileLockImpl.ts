@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { Cache } from './Cache.ts';
 import { DateFormatter } from '@ayapapa-npm/date-formatter-js';
 import { ENSURE_DEBUG, REQUIRE, REQUIRE_DEBUG, VERIFY } from './Contracts.ts';
-import { defaultLockBaseConfig, defaultLockBaseOptions, minimumLockBaseOptions, LockBase, type CallbackOnLock, 
+import { LockBase, type CallbackOnLock, 
   type LockBaseRequiredNumericOptions, type LockBaseRequiredOptions, type MaybePromise } from './LockBase.ts';
 import { type LogProvider } from './LockBaseConfig.ts';
 import { type FileLockOptions } from './FileLockOptions.ts';
@@ -12,7 +12,7 @@ import { FileLockOptionsResolver } from "./FileLockOptionsResolver.ts";
 import { FileLockError, LockCompromised, LockDirectoryCreationFailed, LockDirectoryStatFailed, type FileLockErrorCode} from './FileLockErrors.ts';
 import { type AllOptions as AllOptionsT } from './AllOptions.ts';
 import { type FileLockConfig } from './FileLockConfig.ts';
-import { checkValuesType, getCallStack, includesAllKeysOf/*, sleepAsync*/ } from './Util.ts'
+import { checkValuesType, getCallStack, includesAllKeysOf } from './Util.ts'
 import { type FileLockMeta } from './FileLockMeta.ts'
 import { AlreadyLocked, InvalidConfiguration, InvalidOptions, ReleaseFailed } from './LockBaseErrors.ts';
 import { ExponentialDelay, FixedDelay, retry  } from './RetryDelay.ts';
@@ -120,7 +120,7 @@ type TryResult = { locked: boolean, reason: string, cause?: unknown };
  * Definition of default values ​​for FileLockOtions.
  */
 export const defaultFileLockOptions : Readonly<FileLockRequiredOptions> = {
-  ...defaultLockBaseOptions,
+  ...LockBase._defaultLockBaseOptions,
   pollIntervalMs:           100,
   heartbeatIntervalMs:      1000,
   heartbeatTtlMs:           5000,
@@ -133,7 +133,7 @@ export const defaultFileLockOptions : Readonly<FileLockRequiredOptions> = {
  * Default values ​​for FileLockConfig. 
  */
 export const defaultFileLockConfig: Readonly<FileLockRequiredConfig> = {
-  ...defaultLockBaseConfig,
+  ...LockBase._defaultLockBaseConfig,
   cache:              true,
   maxCacheEntries:    100,
   cacheTtlMs:         10000,
@@ -147,7 +147,7 @@ export const defaultFileLockConfig: Readonly<FileLockRequiredConfig> = {
  * Definition of the minimum value for required numeric properties of the FileLockOtions.
  */
 export const minimumFileLockOptions: Readonly<FileLockRequiredNumericOptions> = {
-  ...minimumLockBaseOptions,
+  ...LockBase._minimumLockBaseOptions,
   pollIntervalMs:           100,
   heartbeatIntervalMs:      1000,
   heartbeatTtlMs:           5000,

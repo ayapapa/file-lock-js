@@ -10,43 +10,8 @@ import { checkValuesType, includesAllKeysOf } from './Util.ts';
 import { type Monitor } from './LockMonitor.ts';
 import { QueueManager, QueueMaxRequestsExceeded, type QueueRequest, type TimerInfo } from './QueueManager.ts';
 
-/** 
- * @internal
- * Required basic congigurations.
- */
-type LockBaseRequiredConfig = Required<Omit<LockBaseConfig, 'logger'>> & { logger: Required<LogProvider> };
-
-/**
- * @internal
- * Required basic options.
- */
-export type LockBaseRequiredOptions = Required<Pick<LockBaseOptions, 'timeoutMs' | 'ttlMs' | 'allowReentry'>>;
-
-/**
- * A default queue manager common to the process. 
- * Configuration is { maxConcurrency: 5, maxRequests: 500 }.
- */
-export const defaultQueueManager = new QueueManager({ maxConcurrency: 5, maxRequests: 500 });
-
-/**
- * @internal
- * Default values of LockBaseConfig.
- */
- //export const defaultLockBaseConfig: Readonly<Required<LockBaseConfig>> = {
- export const defaultLockBaseConfig: Readonly<LockBaseRequiredConfig> = {
-  logger: _resolveLogger(console/*, false*/),
-  queueManager: defaultQueueManager,
-  _debug: false,
-}
-
-/**
- * Default values of LockBaseRequiredOptions.
- */
-export const defaultLockBaseOptions: Readonly<LockBaseRequiredOptions> = {
-  timeoutMs:      5000,   // Default maximum wait time for lock release is 5 seconds
-  ttlMs:          5000,   // Default lock validity period (time to live) is 5 seconds
-  allowReentry:   false,  // Default to disallowing re-entrant locks
-};
+/** Definition of the callback function to be executed after acquiring the lock. */
+export type CallbackOnLock<T> = (monitor: Monitor) => MaybePromise<T>;
 
 /**
  * Definition of an options type consisting solely of the required numeric properties of `LockBaseOptions`.
@@ -54,32 +19,31 @@ export const defaultLockBaseOptions: Readonly<LockBaseRequiredOptions> = {
 export type LockBaseRequiredNumericOptions = Pick<LockBaseRequiredOptions, 'timeoutMs' | 'ttlMs'>;
 
 /**
- * Definition of the minimum value for the numeric properties of LockBaseOptions. 
+ * Required basic options.
  */
-export const minimumLockBaseOptions: Readonly<LockBaseRequiredNumericOptions> = {
-  timeoutMs:      0,    // Not wait for the release of the preceding-stage lock.
-  ttlMs:          1000, // The minimum lifetime for the callback processing after acquiring the lock is 1 second.
-}
+export type LockBaseRequiredOptions = Required<Pick<LockBaseOptions, 'timeoutMs' | 'ttlMs' | 'allowReentry'>>;
 
 /** Definition of the return type of callback function to be executed after acquiring the lock. */
 export type MaybePromise<T> = T | PromiseLike<T>;
 
-/** Definition of the callback function to be executed after acquiring the lock. */
-export type CallbackOnLock<T> = (monitor: Monitor) => MaybePromise<T>;
+/** 
+ * @internal
+ * Required basic congigurations.
+ */
+type LockBaseRequiredConfig = Required<Omit<LockBaseConfig, 'logger'>> & { logger: Required<LogProvider> };
 
 /** 
  * @internal
- * Value of ReentrantContext.
+ * Value of LockContext.
  */ //★★★queeuIdはコンテキストには、不要かもしれない。　以前、並列キュー＝＝＝受付キューだったとき、空いているところを探すために、追加しもの
  // 従って、これを消すならば、単にSetで良い！（最初の実装に戻る感じです。）
 type HeldLockValue = { queueId: string/*, monitor: Monitor*/ };
 
 /** 
- * ★★　名前変更せよ！　リエントラントではなく、単に、コンテキスト情報である。
  * @internal
- * Context object for reentrancy lock detection.
+ * Context object for lock invocations.
  */
-interface ReentrantContext  {
+interface LockContext  {
   /** Context id. */
   id: string;
   /** Monitor for the context. */
@@ -89,6 +53,42 @@ interface ReentrantContext  {
    * key: `string` Specify lock-id.
    */
   heldLocks: Map<string, HeldLockValue>;
+}
+
+/**
+ * @internal
+ * A default queue manager common to the process. 
+ * Configuration is { maxConcurrency: 5, maxRequests: 500 }.
+ */
+const _defaultQueueManager = new QueueManager({ maxConcurrency: 5, maxRequests: 500 });
+
+/**
+ * @internal
+ * Default values of LockBaseConfig.
+ */
+const _defaultLockBaseConfig: Readonly<LockBaseRequiredConfig> = {
+  logger: _resolveLogger(console/*, false*/),
+  queueManager: _defaultQueueManager,
+  _debug: false,
+}
+
+/**
+ * @internal
+ * Default values of LockBaseRequiredOptions.
+ */
+const _defaultLockBaseOptions: Readonly<LockBaseRequiredOptions> = {
+  timeoutMs:      5000,   // Default maximum wait time for lock release is 5 seconds
+  ttlMs:          5000,   // Default lock validity period (time to live) is 5 seconds
+  allowReentry:   false,  // Default to disallowing re-entrant locks
+};
+
+/**
+ * @internal
+ * Definition of the minimum value for the numeric properties of LockBaseOptions. 
+ */
+const _minimumLockBaseOptions: Readonly<LockBaseRequiredNumericOptions> = {
+  timeoutMs:      0,    // Not wait for the release of the preceding-stage lock.
+  ttlMs:          1000, // The minimum lifetime for the callback processing after acquiring the lock is 1 second.
 }
 
 /**
@@ -190,20 +190,31 @@ function _resolveLogger(logger: LogProvider/*, debug: boolean*/): Readonly<Requi
  */
 export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequiredOptions, I extends LockBaseInternalState = LockBaseInternalState>  {
 
-  /**
-   * Default QueueManager instance. 
-   */
+  /** Get default QueueManager. */
   public static get defaultQueueManager(): Readonly<QueueManager> {
-    return defaultQueueManager;
+    return _defaultQueueManager;
   }
 
-  /**
-   * Number of queues.
-   */
+  /** Get number of queues. */
   public static get numberOfQueues(): number {
     return this._config.queueManager?.numberOfQueues ?? 0;
   }
   
+  /** @internal */
+  public static get _defaultLockBaseConfig(): Readonly<LockBaseRequiredConfig> {
+    return LockBase._copyConfig(_defaultLockBaseConfig, false);
+  }
+
+  /** @internal */
+  public static get _defaultLockBaseOptions(): Readonly<LockBaseRequiredOptions> {
+    return { ..._defaultLockBaseOptions };
+  }
+
+  /** @internal */
+  public static get _minimumLockBaseOptions(): Readonly<LockBaseRequiredNumericOptions> {
+    return { ..._minimumLockBaseOptions };
+  }
+
   /** 
    * @internal
    * Current basic configurations.
@@ -228,7 +239,7 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
    * Since the goal is to share reentrancy context information (via `getStore()`) regardless of the specific instance, 
    * it is implemented as a static property to enable sharing across instances.  
    */
-  static #als: AsyncLocalStorage<ReentrantContext> = new AsyncLocalStorage<ReentrantContext>();
+  static #als: AsyncLocalStorage<LockContext> = new AsyncLocalStorage<LockContext>();
 
   /** 
    * @internal
@@ -306,7 +317,7 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
    * Check configuration value types.
    */
   static #checkValuesType(config: LockBaseConfig) {
-    checkValuesType(config, defaultLockBaseConfig, 'configuration', InvalidConfiguration);
+    checkValuesType(config, _defaultLockBaseConfig, 'configuration', InvalidConfiguration);
     const msg = 'The specified configuration contains values of invalid types.';
     if (config.logger) {
       REQUIRE(includesAllKeysOf(config.logger, ['trace', 'debug', 'log', 'info', 'warn', 'error']),
@@ -542,7 +553,7 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
 
     const whithLockInContext = async (): Promise<T> => {
       // Preparing for recursive lock checks.
-      const rc = this.#getReentrantContext();
+      const rc = this.#getLockContext();
       if (!rc) {
         // Since there is no context for reentrancy lock detection yet, I will create a new context and call `withLock` again within it.
         return this.#runInNewContext<T>(whithLockInContext, options);
@@ -658,7 +669,7 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
    */
   async #execCallback<T>(onLockFn: CallbackOnLock<T>, options: AllOptions<O, I>): Promise<T> {
     REQUIRE_DEBUG(options._monitor !== undefined, 'options._monitor is undefined!', LockError, { code: 'EINVAL' });
-    let context = this.#getReentrantContext();
+    let context = this.#getLockContext();
     REQUIRE_DEBUG(context !== undefined, 're-entrant context is undefined!', LockError, { code: 'EINVAL' });
     options._contextId = context!.id;
     options._monitor = context!.monitor;
@@ -671,7 +682,7 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
     // 
     return LockBase.#als.run(context!, async () => onLockFn(context!.monitor));
     /*
-    let child: ReentrantContext;
+    let child: LockContext;
     let monitor: Monitor = options._monitor as Monitor; // Type-cast it, as it has already been checked via a precondition.
     const contextId: string = options._contextId;
     if (parent?.heldLocks.has(contextId)) {
@@ -743,7 +754,7 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
    * Retrieve the current context. <br>
    * It is set to `private` for testing purposes.
    */
-  #getReentrantContext() : ReentrantContext | undefined {
+  #getLockContext() : LockContext | undefined {
     return LockBase.#als.getStore();
   }
 
@@ -753,12 +764,12 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
    * @param options   Lock options.
    */
   get #isNested(): boolean {
-    REQUIRE_DEBUG(this.#getReentrantContext()?.heldLocks !== undefined, "Lock context is undefined. Maybe a bug.", LockError, { 
+    REQUIRE_DEBUG(this.#getLockContext()?.heldLocks !== undefined, "Lock context is undefined. Maybe a bug.", LockError, { 
       code: 'EINVAL'
     }, {
       name: 'LockContext'
     });
-    return this.#getReentrantContext()?.heldLocks.size as number > 0;
+    return this.#getLockContext()?.heldLocks.size as number > 0;
   }
 
   /**
@@ -767,7 +778,7 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
    * @param options   Lock options.
    */
   #isReentry(options: AllOptions<O, I>): boolean {
-    return Boolean(this.#getReentrantContext()?.heldLocks.has(options._lockId));
+    return Boolean(this.#getLockContext()?.heldLocks.has(options._lockId));
   }
 
   /**
@@ -821,7 +832,7 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
   async #runInNewContext<T>(fn: () => Promise<T>, options: AllOptions<O, I>): Promise<T> {
     const id = options._contextId = crypto.randomUUID();
     const monitor = options._monitor;
-    const initialContext: ReentrantContext = { id, monitor, heldLocks: new Map<string, HeldLockValue>() };
+    const initialContext: LockContext = { id, monitor, heldLocks: new Map<string, HeldLockValue>() };
     return LockBase.#als.run(initialContext, async () => fn());
   }
 
@@ -837,7 +848,7 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
     try {
 /*
       const queues = this._config.queueManager.getCandidates();
-      const heldLocks = this.#getReentrantContext()?.heldLocks;
+      const heldLocks = this.#getLockContext()?.heldLocks;
       if (heldLocks == null || heldLocks.size === 0)
         return selected = queues[0];
       const hla = [...heldLocks.values()];
