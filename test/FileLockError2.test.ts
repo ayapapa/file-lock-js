@@ -240,7 +240,6 @@ describe('FileLockError2', () => {
     expect(TestLock.isReleasedState(key)).toBeTruthy();
   });
 
-  // FileLock.onExit
   it("FileLock.onExit", async () => {
     const key = 'OnExitTest';
     let mon: LockMonitor = { cancelled: false };
@@ -500,7 +499,6 @@ describe('FileLockError2', () => {
     );
   });
 
-  //removeSharer unlinkSync
   it("Error deleting lock sharer.", async () => {
     const key = 'Key_unlinkSyncErr';
     const targetDir: string = getLockSharerDir(key);
@@ -876,7 +874,6 @@ it("Deliberately create an invalid lock file and verify that it results in an er
     }
   });
 
-  // PendingLocksExceeded
   it("PendingLocksExceeded.", async () => {
     const keys = ['PendingLocksExceeded_Error1', 'PendingLocksExceeded_Error2', 'PendingLocksExceeded_Error3'];
     const pr = [] as Promise<unknown>[];
