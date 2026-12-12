@@ -13,14 +13,10 @@ import { QueueManager, QueueMaxRequestsExceeded, type QueueRequest, type TimerIn
 /** Definition of the callback function to be executed after acquiring the lock. */
 export type CallbackOnLock<T> = (monitor: Monitor) => MaybePromise<T>;
 
-/**
- * Definition of an options type consisting solely of the required numeric properties of `LockBaseOptions`.
- */
+/** Definition of an options type consisting solely of the required numeric properties of `LockBaseOptions`. */
 export type LockBaseRequiredNumericOptions = Pick<LockBaseRequiredOptions, 'timeoutMs' | 'ttlMs'>;
 
-/**
- * Required basic options.
- */
+/** Required basic options. */
 export type LockBaseRequiredOptions = Required<Pick<LockBaseOptions, 'timeoutMs' | 'ttlMs' | 'allowReentry'>>;
 
 /** Definition of the return type of callback function to be executed after acquiring the lock. */
@@ -34,13 +30,6 @@ type LockBaseRequiredConfig = Required<Omit<LockBaseConfig, 'logger'>> & { logge
 
 /** 
  * @internal
- * Value of LockContext.
- */ //★★★queeuIdはコンテキストには、不要かもしれない。　以前、並列キュー＝＝＝受付キューだったとき、空いているところを探すために、追加しもの
- // 従って、これを消すならば、単にSetで良い！（最初の実装に戻る感じです。）
-type HeldLockValue = { queueId: string/*, monitor: Monitor*/ };
-
-/** 
- * @internal
  * Context object for lock invocations.
  */
 interface LockContext  {
@@ -50,9 +39,8 @@ interface LockContext  {
   monitor: Monitor;
   /** 
    * Set of lock ids in this context.
-   * key: `string` Specify lock-id.
    */
-  heldLocks: Map<string, HeldLockValue>;
+  heldLocks: Set<string>;
 }
 
 /**
@@ -67,7 +55,7 @@ const _defaultQueueManager = new QueueManager({ maxConcurrency: 5, maxRequests: 
  * Default values of LockBaseConfig.
  */
 const _defaultLockBaseConfig: Readonly<LockBaseRequiredConfig> = {
-  logger: _resolveLogger(console/*, false*/),
+  logger: _resolveLogger(console),
   queueManager: _defaultQueueManager,
   _debug: false,
 }
@@ -94,11 +82,6 @@ const _minimumLockBaseOptions: Readonly<LockBaseRequiredNumericOptions> = {
 /**
  * @internal
  * Copy config. 
- * ★★　copyはこれでよいかも。。ただ、getCongfigや、config getterで返すのConfigViewとするこのViewは、
- * 　loggerConfigured: boolean, queueManagerConfigured: booleanだけ返しインスタンスや返さない。
- *   後に、実態が必要になったなら、状態変更させないメソッドのみを持つラッパーを返す。ラッパーを返すことで、logger.trace = logger.info みたいな変更も無効化できる！！
- * このメソッドは、toConfigViewとする、返すConfigViewは、logger, queueManager以外をPickした型 & {loggerConfigured: boolean, queueManagerConfigured: boolean} 
- * @param config Configurations.
  */
 function _copyConfig<T extends LockBaseConfig>(config: T, publicUse: boolean): T {
   const withoutInstance  = { ...config };
@@ -139,7 +122,6 @@ function _copyConfig<T extends LockBaseConfig>(config: T, publicUse: boolean): T
       get numberOfQueued() { return queueManager.numberOfQueued },
       get numberOfWaiting() { return queueManager.numberOfWaiting },
       enqueue: async (req: QueueRequest<T>, timerInfo: TimerInfo) => { return queueManager.enqueue<T>(req, timerInfo); },
-      //getCandidates: () => { return queueManager.getCandidates(); },
     } as unknown as QueueManager);
     logger && (lg = {
       trace: (...args: unknown[]) => logger.trace(...args),
@@ -165,11 +147,6 @@ function _resolveLogger(logger: LogProvider/*, debug: boolean*/): Readonly<Requi
   let ret = logger;
   if (ret === console) {
     ret = { ...console as LogProvider };
-    /*const orgDebug = ret.debug;
-    ret.debug = (...args:unknown[]) => { 
-      if (debug) orgDebug(...args);
-     }
-    */
     ret.trace = ret.error;
   }
   // There are cases where 'fatal' is not present; in such instances, use 'error'.
@@ -596,6 +573,24 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
   }
 
   /**
+   * @internal 
+   * Create a promise with externally accessible resolve and reject functions. 
+   */
+  #createPromise() {
+    let resolve!: (value: unknown) => void;
+    let reject!: (reason?: unknown) => void;
+    return {
+      promise: new Promise((resolvePromise, rejectPromise) => {
+        // Promise executor runs synchronously, so these are initialized before return.
+        resolve = resolvePromise;
+        reject = rejectPromise;
+      }),
+      resolve,
+      reject
+    };
+  }
+
+  /**
    * @internal
    * Create a timer for TTL.
    * @param options Lock options.
@@ -673,30 +668,14 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
     REQUIRE_DEBUG(context !== undefined, 're-entrant context is undefined!', LockError, { code: 'EINVAL' });
     options._contextId = context!.id;
     options._monitor = context!.monitor;
-    // 現コンテキスト情報を引き継いぎ、自身のロックIDを追加したコンテキストで、コールバックを実行する
+    // Execute the callback within a context that inherits the current context information 
+    // and includes an additional lock ID.
     if (!context!.heldLocks.has(options._lockId)) {
-      //context!.heldLocks.set(options._lockId, { queueId: options._queueId });
-      context = { id: options._contextId, monitor: options._monitor, heldLocks: new Map(context?.heldLocks) };
-      context.heldLocks.set(options._lockId, { queueId: options._queueId });
-    }
-    // 
-    return LockBase.#als.run(context!, async () => onLockFn(context!.monitor));
-    /*
-    let child: LockContext;
-    let monitor: Monitor = options._monitor as Monitor; // Type-cast it, as it has already been checked via a precondition.
-    const contextId: string = options._contextId;
-    if (parent?.heldLocks.has(contextId)) {
-      // Share the parent's monitor to share process interruption information between them.
-      options._monitor = monitor = parent.heldLocks.get(contextId)!.monitor;
-      child = parent;
-    }
-    else {
-      child = { heldLocks: new Map(parent?.heldLocks) };
-      child.heldLocks.set(contextId, { queueId: options._queueId, monitor });
+      context = { id: options._contextId, monitor: options._monitor, heldLocks: new Set(context?.heldLocks) };
+      context.heldLocks.add(options._lockId);
     }
 
-    return LockBase.#als.run(child, async () => onLockFn(monitor));
-    */
+    return LockBase.#als.run(context!, async () => onLockFn(context!.monitor));
   }
 
   /**
@@ -715,13 +694,13 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
 
     // Created promises.
     const ttlTimer      = this.#createTtlTimer(options);
-    const onExitPromise = this.#createDeferredPromise();
+    const onExitPromise = this.#createPromise();
     const cbPromise     = this.#execCallback(onLockFn, options);
     const racePrs = [cbPromise, ttlTimer.promise, onExitPromise.promise];
     // Register reject functions.
     this.#onExitRejects[options._sharerId] = onExitPromise.reject;
 
-    const interruptPromise = this.#createDeferredPromise();
+    const interruptPromise = this.#createPromise();
     racePrs.push(interruptPromise.promise);
     this.#onInterruptRejects[options._sharerId] = interruptPromise.reject;
 
@@ -794,26 +773,9 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
     };
   }
 
-  /** Create a promise with externally accessible resolve and reject functions. */
-  #createDeferredPromise() {
-    let resolve!: (value: unknown) => void;
-    let reject!: (reason?: unknown) => void;
-    return {
-      promise: new Promise((resolvePromise, rejectPromise) => {
-        // Promise executor runs synchronously, so these are initialized before return.
-        resolve = resolvePromise;
-        reject = rejectPromise;
-      }),
-      resolve,
-      reject
-    };
-  }
-
   /**
    * @internal
-   * @param rejects 
-   * @param key 
-   * @param reason 
+   * Reject the promise due to an occurrence such as an interrupt error.
    */
   #rejectPromise(rejects: Record<string, (reason?: unknown) => void>, id: string, reason: unknown) {
     if (rejects[id]) {
@@ -826,48 +788,13 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
   /**
    * @internal
    * Create a new context and execute the function `fn` within the context.
-   * @param {function} fn Callback function to be called within the context.
-   * @returns 
    */
   async #runInNewContext<T>(fn: () => Promise<T>, options: AllOptions<O, I>): Promise<T> {
     const id = options._contextId = crypto.randomUUID();
     const monitor = options._monitor;
-    const initialContext: LockContext = { id, monitor, heldLocks: new Map<string, HeldLockValue>() };
+    const initialContext: LockContext = { id, monitor, heldLocks: new Set<string>() };
     return LockBase.#als.run(initialContext, async () => fn());
   }
-
-  /**
-   * @internal
-   * Select a queue while checking the context to avoid nested locks. 
-   * If no suitable queue can be found among the `regular queue`s, use a `dedicated queue`.
-   */
-  /*
-  #selectQueue(options: AllOptions): Queue | undefined {
-    if (!this._config.queueManager) return undefined;
-    let selected = undefined;
-    try {
-/*
-      const queues = this._config.queueManager.getCandidates();
-      const heldLocks = this.#getLockContext()?.heldLocks;
-      if (heldLocks == null || heldLocks.size === 0)
-        return selected = queues[0];
-      const hla = [...heldLocks.values()];
-      for(const q of queues) {
-        if (hla.find(hl => hl.queueId === q.id) === undefined) {
-          return selected = q;
-        }
-      };
-*
-      return selected = this._config.queueManager.getDedicatedQueue(this._key);
-    }
-    finally {
-      ENSURE_DEBUG(selected !== undefined, "Failed to select queue.", LockError, {
-        code: 'EINVAL', props: { name: 'selected' }
-      });
-      options._queueId = selected?.id;
-    }
-  }
-*/
 
   /**
    * @internal
