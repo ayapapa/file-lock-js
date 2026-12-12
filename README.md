@@ -126,7 +126,9 @@ const ret = await FileLock.withLock(
   () => { // Callback function to execute while locked
     "Describes the operations to be performed while the lock is held.";
     return "Specify the results if any.";
-  },
+  }, {
+    // Specify options if any.
+  }
 );
 console.log(ret); // "Specify the results if any."
 ```
