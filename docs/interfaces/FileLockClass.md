@@ -6,7 +6,7 @@
 
 # Interface: FileLockClass
 
-Defined in: [src/lib/FileLockImpl.ts:24](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/FileLockImpl.ts#L24)
+Defined in: src/lib/FileLockClass.ts:19
 
 Interface of FileLock.
 
@@ -16,15 +16,15 @@ Interface of FileLock.
 
 #### Get Signature
 
-> **get** **defaultConfig**(): [`FileLockConfig`](FileLockConfig.md)
+> **get** **defaultConfig**(): `Readonly`\<[`FileLockConfig`](FileLockConfig.md)\>
 
-Defined in: [src/lib/FileLockImpl.ts:28](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/FileLockImpl.ts#L28)
+Defined in: src/lib/FileLockClass.ts:23
 
 Get default configurations.
 
 ##### Returns
 
-[`FileLockConfig`](FileLockConfig.md)
+`Readonly`\<[`FileLockConfig`](FileLockConfig.md)\>
 
 ***
 
@@ -32,15 +32,15 @@ Get default configurations.
 
 #### Get Signature
 
-> **get** **defaultOptions**(): [`FileLockOptions`](FileLockOptions.md)
+> **get** **defaultOptions**(): `Readonly`\<[`FileLockOptions`](FileLockOptions.md)\>
 
-Defined in: [src/lib/FileLockImpl.ts:30](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/FileLockImpl.ts#L30)
+Defined in: src/lib/FileLockClass.ts:25
 
 Get default options.
 
 ##### Returns
 
-[`FileLockOptions`](FileLockOptions.md)
+`Readonly`\<[`FileLockOptions`](FileLockOptions.md)\>
 
 ***
 
@@ -50,7 +50,7 @@ Get default options.
 
 > **get** **defaultQueueManager**(): `Readonly`\<[`QueueManager`](../classes/QueueManager.md)\>
 
-Defined in: [src/lib/FileLockImpl.ts:32](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/FileLockImpl.ts#L32)
+Defined in: src/lib/FileLockClass.ts:27
 
 get default QueueManager.
 
@@ -60,29 +60,13 @@ get default QueueManager.
 
 ***
 
-### historyInfo
-
-#### Get Signature
-
-> **get** **historyInfo**(): `Readonly`\<[`FileLockHistoryInfo`](FileLockHistoryInfo.md)\>
-
-Defined in: [src/lib/FileLockImpl.ts:34](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/FileLockImpl.ts#L34)
-
-Get the history informations.
-
-##### Returns
-
-`Readonly`\<[`FileLockHistoryInfo`](FileLockHistoryInfo.md)\>
-
-***
-
 ### lockDir
 
 #### Get Signature
 
 > **get** **lockDir**(): `string`
 
-Defined in: [src/lib/FileLockImpl.ts:36](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/FileLockImpl.ts#L36)
+Defined in: src/lib/FileLockClass.ts:34
 
 Get `lock directory`
 
@@ -98,7 +82,7 @@ Get `lock directory`
 
 > **get** **numberOfQueues**(): `number`
 
-Defined in: [src/lib/FileLockImpl.ts:42](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/FileLockImpl.ts#L42)
+Defined in: src/lib/FileLockClass.ts:40
 
 get number of queues.
 The initial value matches `maxConcurrency`. 
@@ -114,7 +98,7 @@ If any `extra queue`s are created, their count is also included.
 
 > **getConfig**(): `Readonly`\<[`FileLockConfig`](FileLockConfig.md)\>
 
-Defined in: [src/lib/FileLockImpl.ts:26](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/FileLockImpl.ts#L26)
+Defined in: src/lib/FileLockClass.ts:21
 
 Get current configurations.
 
@@ -128,7 +112,7 @@ Get current configurations.
 
 > **resetConfig**(): `void`
 
-Defined in: [src/lib/FileLockImpl.ts:44](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/FileLockImpl.ts#L44)
+Defined in: src/lib/FileLockClass.ts:42
 
 Resets the current settings to their default values.
 
@@ -142,7 +126,7 @@ Resets the current settings to their default values.
 
 > **setConfig**(`config`): `void`
 
-Defined in: [src/lib/FileLockImpl.ts:48](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/FileLockImpl.ts#L48)
+Defined in: src/lib/FileLockClass.ts:46
 
 Set configurations. Overwrite part of the current settings.
 At the same time, the cache is cleared.
@@ -163,7 +147,7 @@ At the same time, the cache is cleared.
 
 > **withLock**\<`T`\>(`key`, `onLockFn`, `options?`): `Promise`\<`T`\>
 
-Defined in: [src/lib/FileLockImpl.ts:68](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/FileLockImpl.ts#L68)
+Defined in: src/lib/FileLockClass.ts:66
 
 Acquires a lock for the specified key, executes the function `onLockFn` under exclusive control, 
 and returns a Promise that resolves with the return value of `onLockFn` after the lock is released.

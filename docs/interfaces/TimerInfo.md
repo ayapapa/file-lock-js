@@ -6,7 +6,7 @@
 
 # Interface: TimerInfo
 
-Defined in: [src/lib/QueueManager.ts:71](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/QueueManager.ts#L71)
+Defined in: [src/lib/QueueManager.ts:71](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/QueueManager.ts#L71)
 
 Queue timeout infomation.
 
@@ -19,7 +19,7 @@ and the error information to be returned if this limit is exceeded.
 
 > **reason**: `unknown`
 
-Defined in: [src/lib/QueueManager.ts:75](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/QueueManager.ts#L75)
+Defined in: [src/lib/QueueManager.ts:75](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/QueueManager.ts#L75)
 
 An error class instance to be thrown upon timeout.
 
@@ -29,6 +29,6 @@ An error class instance to be thrown upon timeout.
 
 > **timeout**: `number`
 
-Defined in: [src/lib/QueueManager.ts:73](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/QueueManager.ts#L73)
+Defined in: [src/lib/QueueManager.ts:73](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/QueueManager.ts#L73)
 
 Timeout millisecconds.

@@ -1,5 +1,6 @@
+import { type FileLockClass } from './FileLockClass.ts';
 import { type FileLockOptions } from './FileLockOptions.ts';
-import { createFileLockImpl, type CallbackOnLock, type FileLockClass } from './FileLockImpl.ts';
+import { createFileLockImpl, type CallbackOnLock } from './FileLockImpl.ts';
 import { type FileLockConfig } from './FileLockConfig.ts';
 import { QueueManager } from './QueueManager.ts';
 

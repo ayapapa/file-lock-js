@@ -6,7 +6,7 @@
 
 # Class: QueueManager
 
-Defined in: [src/lib/QueueManager.ts:98](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/QueueManager.ts#L98)
+Defined in: [src/lib/QueueManager.ts:98](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/QueueManager.ts#L98)
 
 A class that manages lock request queues. 
 
@@ -33,7 +33,7 @@ Request entry status:
 
 > **new QueueManager**(`config?`): `QueueManager`
 
-Defined in: [src/lib/QueueManager.ts:149](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/QueueManager.ts#L149)
+Defined in: [src/lib/QueueManager.ts:149](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/QueueManager.ts#L149)
 
 Constructor
 
@@ -57,7 +57,7 @@ Configurations.
 
 > **get** **maxConcurrency**(): `number`
 
-Defined in: [src/lib/QueueManager.ts:105](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/QueueManager.ts#L105)
+Defined in: [src/lib/QueueManager.ts:105](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/QueueManager.ts#L105)
 
 Get max concurrency.
 
@@ -73,7 +73,7 @@ Get max concurrency.
 
 > **get** **maxRequests**(): `number`
 
-Defined in: [src/lib/QueueManager.ts:108](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/QueueManager.ts#L108)
+Defined in: [src/lib/QueueManager.ts:108](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/QueueManager.ts#L108)
 
 Get the maximum number of all requests, including those currently being executed.
 
@@ -89,7 +89,7 @@ Get the maximum number of all requests, including those currently being executed
 
 > **get** **numberOfQueued**(): `number`
 
-Defined in: [src/lib/QueueManager.ts:111](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/QueueManager.ts#L111)
+Defined in: [src/lib/QueueManager.ts:111](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/QueueManager.ts#L111)
 
 Get number of queued task entries.
 
@@ -105,7 +105,7 @@ Get number of queued task entries.
 
 > **get** **numberOfQueues**(): `number`
 
-Defined in: [src/lib/QueueManager.ts:117](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/QueueManager.ts#L117)
+Defined in: [src/lib/QueueManager.ts:117](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/QueueManager.ts#L117)
 
 Get number of regular queues.
 
@@ -121,7 +121,7 @@ Get number of regular queues.
 
 > **get** **numberOfRequests**(): `number`
 
-Defined in: [src/lib/QueueManager.ts:122](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/QueueManager.ts#L122)
+Defined in: [src/lib/QueueManager.ts:122](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/QueueManager.ts#L122)
 
 Get number of all entries, including those currently being executed.
 
@@ -137,7 +137,7 @@ Get number of all entries, including those currently being executed.
 
 > **get** **numberOfRunning**(): `number`
 
-Defined in: [src/lib/QueueManager.ts:127](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/QueueManager.ts#L127)
+Defined in: [src/lib/QueueManager.ts:127](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/QueueManager.ts#L127)
 
 Get number of running entries.
 
@@ -153,7 +153,7 @@ Get number of running entries.
 
 > **get** **numberOfUnprocessed**(): `number`
 
-Defined in: [src/lib/QueueManager.ts:136](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/QueueManager.ts#L136)
+Defined in: [src/lib/QueueManager.ts:136](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/QueueManager.ts#L136)
 
 Get the number of unprocessed requests,
 not including requests that are currently being executed.
@@ -170,7 +170,7 @@ not including requests that are currently being executed.
 
 > **get** **numberOfWaiting**(): `number`
 
-Defined in: [src/lib/QueueManager.ts:141](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/QueueManager.ts#L141)
+Defined in: [src/lib/QueueManager.ts:141](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/QueueManager.ts#L141)
 
 Get number of waiting entries.
 
@@ -184,7 +184,7 @@ Get number of waiting entries.
 
 > **enqueue**\<`T`\>(`request`, `timerInfo`): `Promise`\<`T`\>
 
-Defined in: [src/lib/QueueManager.ts:165](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/QueueManager.ts#L165)
+Defined in: [src/lib/QueueManager.ts:165](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/QueueManager.ts#L165)
 
 Add a task to the least busy queue.
 

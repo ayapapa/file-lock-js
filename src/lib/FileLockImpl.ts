@@ -1,8 +1,9 @@
 import path from 'node:path';
 import fs from 'node:fs';
-import { Cache } from './Cache.ts';
 import { DateFormatter } from '@ayapapa-npm/date-formatter-js';
+import { Cache } from './Cache.ts';
 import { ENSURE_DEBUG, REQUIRE, REQUIRE_DEBUG, VERIFY } from './Contracts.ts';
+import type { FileLockClass, HistoryInfo } from './FileLockClass.ts';
 import { LockBase, type CallbackOnLock, 
   type LockBaseRequiredNumericOptions, type LockBaseRequiredOptions, type MaybePromise } from './LockBase.ts';
 import { type LogProvider } from './LockBaseConfig.ts';
@@ -16,57 +17,6 @@ import { checkValuesType, getCallStack, includesAllKeysOf } from './Util.ts'
 import { type FileLockMeta } from './FileLockMeta.ts'
 import { AlreadyLocked, InvalidConfiguration, InvalidOptions, ReleaseFailed } from './LockBaseErrors.ts';
 import { ExponentialDelay, FixedDelay, retry  } from './RetryDelay.ts';
-import { QueueManager } from './QueueManager.ts';
-
-/**
- * Interface of FileLock.
- */
-export interface FileLockClass {
-  /** Get current configurations. */
-  getConfig(): Readonly<FileLockConfig>;
-  /** Get default configurations. */
-  get defaultConfig(): FileLockConfig;
-  /** Get default options. */
-  get defaultOptions(): FileLockOptions;
-  /** get default QueueManager. */
-  get defaultQueueManager(): Readonly<QueueManager>;
-  /**Get the history informations. */
-  get historyInfo(): Readonly<HistoryInfo>;
-  /** Get `lock directory` */
-  get lockDir(): string;
-  /** 
-   * get number of queues.
-   * The initial value matches `maxConcurrency`. 
-   * If any `extra queue`s are created, their count is also included.
-   */
-  get numberOfQueues(): number;
-  /** Resets the current settings to their default values. */
-  resetConfig(): void;
-  /** Set configurations. Overwrite part of the current settings.
-   * At the same time, the cache is cleared.
-   */
-  setConfig(config: FileLockConfig): void;
-  /**
-   * Acquires a lock for the specified key, executes the function `onLockFn` under exclusive control, 
-   * and returns a Promise that resolves with the return value of `onLockFn` after the lock is released. 
-   *
-   * @param key       Lock key.
-   * If the specified key contains characters that are invalid for a file path, 
-   * it is converted into a valid file path by replacing those characters with underscores 
-   * and removing double quotation marks.
-   * @param onLockFn  Callback function to execute while the lock is held.
-   *                  Both synchronous and asynchronous functions can be specified.
-   * @param options   Lock options.
-   * @return A Promise that resolves with the return value of onLockFn.
-   * @throws {@link InvalidOptions} Invalid options.
-   * @throws {@link AlreadyLocked}  Failed to acquire the lock within the specified time. See {@link FileLockOptions}'s `timeoutMs`.
-   * @throws {@link TTLExceeded}  Failed to release the lock within the specified time. See {@link FileLockOptions}'s`ttlMs`.
-   * @throws {@link DeadlockDetected} A deadlock has been detected. See {@link FileLockOptions}'s `allowReentry`.
-   * @throws {@link LockDirectoryCreationFailed} Failed to create the `lock directory`.
-   * @throws {@link LockCompromised} The lock was compromised during the locking process.
-   */
-  withLock<T>(key: string, onLockFn: CallbackOnLock<T>, options?: FileLockOptions): Promise<T>;
-};
 
 /**
  * Definition of required properties for the FileLockConfig.
@@ -84,16 +34,6 @@ export type FileLockRequiredNumericOptions = Pick<FileLockRequiredOptions,
  */
 export type FileLockRequiredOptions = Required<Pick<FileLockOptions, 
   'pollIntervalMs' | 'heartbeatIntervalMs' | 'heartbeatTtlMs' | 'heartbeatRetryIntervalMs' | 'retriesOnIoErr' | 'retryIoIntervalMs'>> & LockBaseRequiredOptions;
-
-/**
- * History informations.
- */
-export interface HistoryInfo {
-  historyEnabled: boolean; 
-  historyId: string;
-  historyPath: string;
-  processId: number;
-}
 
 /** 
  * @ internal
@@ -172,7 +112,7 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
    */
   class FileLockImpl extends LockBase<FileLockAllOptions, FileLockImplState> {
     /** Get default configurations. */
-    public static get defaultConfig(): Readonly<FileLockRequiredConfig> {
+    public static get defaultConfig(): Readonly<FileLockConfig> {
       return FileLockImpl._copyConfig(defaultFileLockConfig, true);
     }
 

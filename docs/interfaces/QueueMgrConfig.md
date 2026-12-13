@@ -6,7 +6,7 @@
 
 # Interface: QueueMgrConfig
 
-Defined in: [src/lib/QueueManager.ts:6](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/QueueManager.ts#L6)
+Defined in: [src/lib/QueueManager.ts:6](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/QueueManager.ts#L6)
 
 Queue manager configuration.
 
@@ -16,7 +16,7 @@ Queue manager configuration.
 
 > `optional` **maxConcurrency?**: `number`
 
-Defined in: [src/lib/QueueManager.ts:22](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/QueueManager.ts#L22)
+Defined in: [src/lib/QueueManager.ts:22](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/QueueManager.ts#L22)
 
 The maximum number of concurrent top-level executions of independent lock requests.
 Nested locks invoked from within a top-level execution are treated as belonging to that same top-level execution and do not consume additional execution slots.
@@ -38,7 +38,7 @@ Default is 5.　Min is 1.
 
 > `optional` **maxRequests?**: `number`
 
-Defined in: [src/lib/QueueManager.ts:29](https://github.com/ayapapa/file-lock-js/blob/ba88f6b98fa81f254e3cd1b89aa931b113bffbf6/src/lib/QueueManager.ts#L29)
+Defined in: [src/lib/QueueManager.ts:29](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/QueueManager.ts#L29)
 
 The maximum number of all requests, including those currently being processed, 
 for all queues managed by the QueueManager.

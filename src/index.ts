@@ -7,8 +7,8 @@
 	import { type FileLockOptions } from './lib/FileLockOptions.ts';
 	import { type FileLockConfig } from './lib/FileLockConfig.ts';
 	import { type Monitor as LockMonitor } from './lib/LockMonitor.ts';
-	import { QueueManager, QueueMaxRequestsExceeded, /*type Queue, */type QueueMgrConfig, type QueueRequest, type QueueTask, type QueueType, type TimerInfo } from './lib/QueueManager.ts';
-	import { type HistoryInfo as FileLockHistoryInfo } from './lib/FileLockImpl.ts';
+	import { QueueManager, QueueMaxRequestsExceeded, type QueueMgrConfig, type QueueRequest, type QueueTask, type QueueType, type TimerInfo } from './lib/QueueManager.ts';
+	import { type HistoryInfo as FileLockHistoryInfo } from './lib/FileLockClass.ts';
 	export {
 		createFileLock,
 		AlreadyLocked,
