@@ -2,11 +2,11 @@
 
 ***
 
-[@ayapapa-npm/file-lock-js](../api.md) / AlreadyLocked
+[@ayapapa-npm/file-lock-js](../api.md) / LockAcquisitionTimeout
 
-# Class: AlreadyLocked
+# Class: LockAcquisitionTimeout
 
-Defined in: [src/lib/LockBaseErrors.ts:76](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/LockBaseErrors.ts#L76)
+Defined in: [src/lib/LockBaseErrors.ts:77](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/LockBaseErrors.ts#L77)
 
 Already locked error.
 
@@ -18,9 +18,9 @@ Already locked error.
 
 ### Constructor
 
-> **new AlreadyLocked**(`msg?`, `params?`): `AlreadyLocked`
+> **new LockAcquisitionTimeout**(`msg?`, `params?`): `LockAcquisitionTimeout`
 
-Defined in: [src/lib/LockBaseErrors.ts:85](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/LockBaseErrors.ts#L85)
+Defined in: [src/lib/LockBaseErrors.ts:87](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/LockBaseErrors.ts#L87)
 
 Constructor.
 
@@ -35,25 +35,34 @@ Error message.
 ##### params?
 
 Parameters.
-- key: `string`  `lock key`. 
-- timeoutMs: `number`  Maximum wait time to acquire a lock (in milliseconds).
-- props: `LockErrorProps`  Additional properties.
 
 ###### key
 
 `string`
 
+`lock key`.
+
 ###### props?
 
 [`LockErrorProps`](../type-aliases/LockErrorProps.md)
+
+Additional properties.
+
+###### reason?
+
+`string`
+
+Reason. 'LockInProgress', 'QueueTimeout', or any `string`.
 
 ###### timeoutMs?
 
 `number`
 
+Maximum wait time to acquire a lock (in milliseconds).
+
 #### Returns
 
-`AlreadyLocked`
+`LockAcquisitionTimeout`
 
 #### Overrides
 
@@ -75,9 +84,9 @@ Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:26
 
 ### code
 
-> **code**: `string` = `'ELOCK'`
+> **code**: `string` = `'LockError'`
 
-Defined in: [src/lib/LockBaseErrors.ts:12](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/LockBaseErrors.ts#L12)
+Defined in: [src/lib/LockBaseErrors.ts:12](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/LockBaseErrors.ts#L12)
 
 #### Inherited from
 

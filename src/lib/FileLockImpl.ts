@@ -15,7 +15,7 @@ import { type AllOptions as AllOptionsT } from './AllOptions.ts';
 import { type FileLockConfig } from './FileLockConfig.ts';
 import { checkValuesType, getCallStack, includesAllKeysOf } from './Util.ts'
 import { type FileLockMeta } from './FileLockMeta.ts'
-import { AlreadyLocked, InvalidConfiguration, InvalidOptions, ReleaseFailed } from './LockBaseErrors.ts';
+import { LockAcquisitionTimeout, InvalidConfiguration, InvalidOptions, ReleaseFailed } from './LockBaseErrors.ts';
 import { ExponentialDelay, FixedDelay, retry  } from './RetryDelay.ts';
 
 /**
@@ -266,7 +266,7 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
           fs.mkdirSync(historyDir, { recursive: true });
         }
         catch (err) {
-          throw new FileLockError('Failed to create the directory for storing history files.', { code: 'EIO', props: { causes: [err] }})
+          throw new FileLockError('Failed to create the directory for storing history files.', { code: 'FileIoError', props: { causes: [err] }})
         }
       }
     }
@@ -419,7 +419,7 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
      *  Logger.
      */
     protected override get _logger(): Required<LogProvider> {
-      ENSURE_DEBUG(FileLockImpl.#config.logger.fatal != null, 'logger ha no fatal-method.', FileLockError, { code: 'EINVAL' });
+      ENSURE_DEBUG(FileLockImpl.#config.logger.fatal != null, 'logger ha no fatal-method.', FileLockError, { code: 'InvalidError' });
       return FileLockImpl.#config.logger as Required<LogProvider>;
     }
 
@@ -460,28 +460,28 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
       // Failed to acquire the lock
       const causesRaw = tryResults.filter(v => v.cause != null).map(v => v.cause)
       const lastRes = tryResults[tryResults.length - 1];
-      const causes = causesRaw.slice(lastRes.reason === 'EHISTORY' ? -2 : -1);
+      const causes = causesRaw.slice(lastRes.reason === 'HistoryError' ? -2 : -1);
       const props = { timeoutMs: options.timeoutMs } as Record<string, unknown>;
       causes.length > 0 && (props.causes = causes);
       const lockErrorDetails = {
-        EALREADYLOCKED: { message: 'The `lock file` already exists.', reason: 'ExistingLock' },
-        EUPDATING: { message: 'The `lock file` already exists and may still be updating.', reason: 'Updating' },
-        EINITIALIZING: { message: 'The `lock file` already exists and may still be initializing.', reason: 'Initializing' },
-        EBROKEN: { message: 'The `lock file` already exists, but its metadata is invalid.', reason: 'InvalidMetadata' },
-        EEXISTANDEIO: { message: 'The `lock file` already exists, but its validity could not be determined due to an I/O error.', reason: 'MetadataReadError' },
+        LockInProgress: { message: 'The `lock file` already exists.', reason: 'LockInProgress' },
+        LockUpdating: { message: 'The `lock file` already exists and may still be updating.', reason: 'Updating' },
+        LockInitializing: { message: 'The `lock file` already exists and may still be initializing.', reason: 'Initializing' },
+        LockBroken: { message: 'The `lock file` already exists, but its metadata is invalid.', reason: 'InvalidMetadata' },
+        LockIoError: { message: 'The `lock file` already exists, but its validity could not be determined due to an I/O error.', reason: 'MetadataReadError' },
       } as const satisfies Record<string, { message: string, reason: string }>;
       const lockError = lockErrorDetails[lastRes.reason as keyof typeof lockErrorDetails];
       let err: Error | undefined;
       if (lockError) {
-        props.reason = lockError.reason;
-        err = new AlreadyLocked(lockError.message, { key: this._key, timeoutMs: options.timeoutMs, props });
+        //props.reason = lockError.reason;
+        err = new LockAcquisitionTimeout(lockError.message, { key: this._key, reason: lockError.reason, timeoutMs: options.timeoutMs, props });
       }
-      else if (lastRes.reason === 'EHISTORY') {
+      else if (lastRes.reason === 'HistoryError') {
         err = FileLockError.lockFailedDueToHistory(FileLockImpl.#historyPath, causes);
       }
       else {
         // v8 ignore else -- @preserve
-        if (lastRes.reason === 'EIO' || lastRes.reason === 'ERMTEMP') {
+        if (lastRes.reason === 'FileIoError' || lastRes.reason === 'ERMTEMP') {
           err = FileLockError.lockFailedDueToIO(this._key, causes);
         }
       }
@@ -541,7 +541,7 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
      * @param options   Lock options.
      * @param codeIfNon Error code.
      */
-    protected override _onError(err: unknown, operation: string, options: AllOptions, codeIfNon: string = 'ELOCK') {
+    protected override _onError(err: unknown, operation: string, options: AllOptions, codeIfNon: string = 'LockError') {
       this.#stopHeartbeat();
       return super._onError(err, operation, options, codeIfNon);
     }
@@ -685,7 +685,7 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
       }
       catch (err) {
         throw new FileLockError(msg, {
-          code: 'EIO', props: { key: this._key, sharerId: options._sharerId, causes: [err] }
+          code: 'FileIoError', props: { key: this._key, sharerId: options._sharerId, causes: [err] }
         });
       }
     }
@@ -703,12 +703,12 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
         ticket = await this.#getTicket(options);
         // Since the temporary file could not be opened exclusively, it is determined that the lock is currently being updated.
         if (ticket === undefined) {
-          return { ticket, reason: 'EUPDATING', 
+          return { ticket, reason: 'LockUpdating', 
             cause: 'Found a `temporary lock file`, so the `lock file` may still be updating.' };
         }
       }
       catch (err) {
-        return { ticket: undefined, reason: 'EIO', cause: err };
+        return { ticket: undefined, reason: 'FileIoError', cause: err };
       }
 
       // Create `lock file` or verify existing one lock information.
@@ -726,7 +726,7 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
           }
           else { 
             await ticket.release();
-            return { ticket: undefined, reason: 'EALREADYLOCKED', cause: 'The `lock file` already exists.' }; 
+            return { ticket: undefined, reason: 'LockInProgress', cause: 'The `lock file` already exists.' }; 
           } 
         }
         else {
@@ -742,8 +742,8 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
           await ticket.release();
           // Returns the result of the non-lockable determination.
           let reason = info.reason;
-          if (reason === 'ECOMPROMISED') reason = 'EBROKEN';
-          else if (reason !== 'EINITIALIZING') reason = 'EEXISTANDEIO';
+          if (reason === 'LockCompromised') reason = 'LockBroken';
+          else if (reason !== 'LockInitializing') reason = 'LockIoError';
           return { ticket: undefined, reason, cause };
         }
       }
@@ -752,7 +752,7 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
         REQUIRE_DEBUG(err instanceof FileLockError, 'An unexpected error was caught.', 
           FileLockError, { code: 'EUNEXPECTED', props: { cause: err} });
         await ticket.release();
-        return { ticket: undefined, reason: 'EIO', cause: err };
+        return { ticket: undefined, reason: 'FileIoError', cause: err };
       }
     }
 
@@ -815,7 +815,7 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
       const contents = await this.#readFileSync(options._filePath, options);
       if (contents.length === 0) {
         throw new FileLockError("Found an empty `lock file`. It should be a file currently undergoing a lock acquisition process.", {
-          code: 'EINITIALIZING', props: { path: options._filePath }
+          code: 'LockInitializing', props: { path: options._filePath }
         });
       }
 
@@ -979,7 +979,7 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
       }
       catch (err) {
         throw new FileLockError(msg, {
-          code: 'EIO', props: { key: this._key, sharerDir: options._sharerDir, causes: [err] }
+          code: 'FileIoError', props: { key: this._key, sharerDir: options._sharerDir, causes: [err] }
         });
       }
     }
@@ -1107,7 +1107,7 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
       }
       catch (err) {
         const props = { key: this._key, causes: [err] };
-        throw new FileLockError(msg, { code: 'EIO', props });
+        throw new FileLockError(msg, { code: 'FileIoError', props });
       }
     }
 
@@ -1136,7 +1136,7 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
     }
 
     /**
-     * @interenal
+     * @internal
      * Share the lock. <br>
      * It is intended to be called when the lock is acquired by the owner and when the lock is re-acquired.
      */
@@ -1169,7 +1169,7 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
     #startHeartbeat(options: AllOptions): void {
       REQUIRE_DEBUG(!this._isALiveHeartbeatTimer, 
         'Heartbeat multiple startup error. Possible bug.', 
-        FileLockError, { code: 'EFILELOCK', props: { options } });
+        FileLockError, { code: 'FileLockError', props: { options } });
 
       this._logger.trace(`Start heartbeat(key: ${this._key}, ownerId: ${this._id}) at ${DateFormatter.format(new Date())}`);
 
@@ -1226,7 +1226,7 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
      * Attempt to acquire the lock; that is, create the `lock file`.
      */
     async #tryLock(options: AllOptions): Promise<TryResult> {
-      if (this._acquired) return {locked: false, reason: 'EALREADYLOCKED'};
+      if (this._acquired) return {locked: false, reason: 'LockInProgress'};
 
       const al = await this.#assertLock(options);
       // Check lockable, and if lockable, create lock key directry
@@ -1252,7 +1252,7 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
         }
 
         let reason = lastErr instanceof FileLockError && String(lastErr.code);
-        if (reason !== 'EHISTORY' && reason !== 'ERMTEMP') reason = 'EIO';
+        if (reason !== 'HistoryError' && reason !== 'ERMTEMP') reason = 'FileIoError';
         return { locked: false, reason, cause: lastErr };
       }
 

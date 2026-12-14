@@ -111,7 +111,7 @@ describe('LockBase and Util', () => {
     expect(mon.cancelled).toBeTruthy();
     expect(typeof mon.id === 'string' && mon.id.length > 0).toBeTruthy()
     expect(mon.operation).toBe(operation)
-    expect(mon.reason).toBe('ELOCK'); // Reason for the default when unspecified
+    expect(mon.reason).toBe('LockError'); // Reason for the default when unspecified
   });
 
   it("If `stack` is undefined, return `Call stack: couldn't get.`", () => {
@@ -156,7 +156,7 @@ describe('LockBase and Util', () => {
     catch (err) {
       expect(err).instanceOf(LockError);
       expect(err).toMatchObject({
-        code: 'ENOTIMPL',
+        code: 'NotImplemented',
         message: '[REQUIRE] not implementd.',
       });
     }

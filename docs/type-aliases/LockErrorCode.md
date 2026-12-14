@@ -6,8 +6,8 @@
 
 # Type Alias: LockErrorCode
 
-> **LockErrorCode** = `"ELOCK"` \| `"EDEADLK"` \| `"ETTLEXCEEDED"` \| `"EALREADYLOCKED"` \| `"EINVAL"` \| `"ERELEASE"` \| `"EMAXPENDING"` \| `"EQUEUETIMEOUT"` \| `"ENOTIMPL"`
+> **LockErrorCode** = `"LockError"` \| `"Deadlock"` \| `"TtlExceeded"` \| `"AcquisitionTimeout"` \| `"InvalidError"` \| `"ReleaseFailed"` \| `"MaxRequestsExceeded"` \| `"QueueTimeout"` \| `"NotImplemented"`
 
-Defined in: [src/lib/LockBaseErrors.ts:5](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/LockBaseErrors.ts#L5)
+Defined in: [src/lib/LockBaseErrors.ts:5](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/LockBaseErrors.ts#L5)
 
 Error codes for LockBase

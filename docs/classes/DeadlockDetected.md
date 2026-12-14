@@ -6,7 +6,7 @@
 
 # Class: DeadlockDetected
 
-Defined in: [src/lib/LockBaseErrors.ts:37](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/LockBaseErrors.ts#L37)
+Defined in: [src/lib/LockBaseErrors.ts:37](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/LockBaseErrors.ts#L37)
 
 Deadlock detection error.
 
@@ -20,7 +20,7 @@ Deadlock detection error.
 
 > **new DeadlockDetected**(`msg?`, `params?`): `DeadlockDetected`
 
-Defined in: [src/lib/LockBaseErrors.ts:45](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/LockBaseErrors.ts#L45)
+Defined in: [src/lib/LockBaseErrors.ts:45](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/LockBaseErrors.ts#L45)
 
 Constructor.
 
@@ -35,16 +35,18 @@ Error message.
 ##### params?
 
 Parameters.
-- key: `string`  `lock key`. 
-- props: `LockErrorProps`  Additional properties.
 
 ###### key
 
 `string`
 
+`lock key`.
+
 ###### props?
 
 [`LockErrorProps`](../type-aliases/LockErrorProps.md)
+
+Additional properties.
 
 #### Returns
 
@@ -70,9 +72,9 @@ Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:26
 
 ### code
 
-> **code**: `string` = `'ELOCK'`
+> **code**: `string` = `'LockError'`
 
-Defined in: [src/lib/LockBaseErrors.ts:12](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/LockBaseErrors.ts#L12)
+Defined in: [src/lib/LockBaseErrors.ts:12](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/LockBaseErrors.ts#L12)
 
 #### Inherited from
 

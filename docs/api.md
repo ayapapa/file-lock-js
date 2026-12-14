@@ -6,18 +6,17 @@
 
 ## Classes
 
-- [AlreadyLocked](classes/AlreadyLocked.md)
 - [DeadlockDetected](classes/DeadlockDetected.md)
 - [FileLockError](classes/FileLockError.md)
 - [InvalidConfiguration](classes/InvalidConfiguration.md)
 - [InvalidOptions](classes/InvalidOptions.md)
+- [LockAcquisitionTimeout](classes/LockAcquisitionTimeout.md)
 - [LockCompromised](classes/LockCompromised.md)
 - [LockDirectoryCreationFailed](classes/LockDirectoryCreationFailed.md)
 - [LockDirectoryStatFailed](classes/LockDirectoryStatFailed.md)
 - [LockError](classes/LockError.md)
-- [PendingLocksExceeded](classes/PendingLocksExceeded.md)
+- [LockRequestsExceeded](classes/LockRequestsExceeded.md)
 - [QueueManager](classes/QueueManager.md)
-- [QueueMaxRequestsExceeded](classes/QueueMaxRequestsExceeded.md)
 - [QueueWaitTimeout](classes/QueueWaitTimeout.md)
 - [ReleaseFailed](classes/ReleaseFailed.md)
 - [TTLExceeded](classes/TTLExceeded.md)

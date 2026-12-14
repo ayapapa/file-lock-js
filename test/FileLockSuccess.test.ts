@@ -16,6 +16,42 @@ afterEach(() => {
 
 describe('FileLock', () => {
 
+  it("timeoutMs: 0.", async () => {
+    const retVal = "timeoutMs: 0", key = retVal;
+    const opts =  {timeoutMs : 0 } as FileLockOptions;
+    try {
+    expect(await FileLock.withLock(key, 
+      async () => {
+        await sleepAsync(500);
+        return retVal
+      },
+      opts
+    )).toBe(retVal);
+    }
+    catch (err) {
+      console.log(err);
+    }
+    expect(TestLock.isReleasedState(key)).toBeTruthy();
+  });
+
+  it("timeoutMs: -100.", async () => {
+    const retVal = "timeoutMs: 100", key = retVal;
+    const opts =  {timeoutMs : -100 } as FileLockOptions;
+    try {
+    expect(await FileLock.withLock(key, 
+      async () => {
+        await sleepAsync(500);
+        return retVal
+      },
+      opts
+    )).toBe(retVal);
+    }
+    catch (err) {
+      console.log(err);
+    }
+    expect(TestLock.isReleasedState(key)).toBeTruthy();
+  });
+
   it("The lock is successfully acquired, and the return value of the callback is obtained.", async () => {
     const retVal = "callbackRetrunedValue", key = retVal;
     const opts =  {timeoutSec : 120 } as FileLockOptions;

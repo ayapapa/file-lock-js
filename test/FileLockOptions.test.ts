@@ -190,7 +190,7 @@ describe('FileLockOptions test.', () => {
     }
     catch(err) {
       expect(err).instanceOf(InvalidOptions);
-      expect(err).toMatchObject( { code: 'EINVAL' });
+      expect(err).toMatchObject( { code: 'InvalidError' });
       if (err instanceof Error) {
         expect(err.message).toContain(keyMs);
         expect(err.message).toContain(keySec);
@@ -252,7 +252,7 @@ describe('FileLockOptions test.', () => {
     catch(err) {
       expect(err).instanceOf(InvalidOptions);
       expect(err).toMatchObject({
-        code: 'EINVAL',
+        code: 'InvalidError',
         message: "[REQUIRE] The specified options contains values of invalid types."
       });
       if (err instanceof InvalidOptions) {

@@ -1,14 +1,14 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { onExit } from 'signal-exit';
 import Contracts, { REQUIRE, REQUIRE_DEBUG } from './Contracts.ts';
-import { AlreadyLocked, DeadlockDetected, InvalidConfiguration, LockError, PendingLocksExceeded, QueueWaitTimeout, TTLExceeded } from './LockBaseErrors.ts';
+import { LockAcquisitionTimeout, DeadlockDetected, InvalidConfiguration, LockError, LockRequestsExceeded, TTLExceeded } from './LockBaseErrors.ts';
 import { type AllOptions } from './AllOptions.ts';
 import { type LockBaseOptions } from './LockBaseOptions.ts';
 import { type LockBaseInternalState } from './LockBaseInternalState.ts'
 import { type LockBaseConfig, type LogProvider } from './LockBaseConfig.ts'
 import { checkValuesType, includesAllKeysOf } from './Util.ts';
 import { type Monitor } from './LockMonitor.ts';
-import { QueueManager, QueueMaxRequestsExceeded, type QueueRequest, type TimerInfo } from './QueueManager.ts';
+import { QueueManager, QueueMaxRequestsExceeded, QueueWaitTimeout, type QueueRequest, type TimerInfo } from './QueueManager.ts';
 
 /** Definition of the callback function to be executed after acquiring the lock. */
 export type CallbackOnLock<T> = (monitor: Monitor) => MaybePromise<T>;
@@ -199,7 +199,7 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
    * therefore, saving the configuration is the responsibility of the inheriting class.**
    */
   protected static get _config(): Readonly<Required<LockBaseConfig>> {
-    REQUIRE(false, 'not implementd.', LockError, { code: 'ENOTIMPL' });
+    REQUIRE(false, 'not implementd.', LockError, { code: 'NotImplemented' });
     return {} as Readonly<Required<LockBaseConfig>>;
   }
 
@@ -451,7 +451,7 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
    * @param options   Lock options.
    * @param codeIfNon Error code.
    */
-  protected _onError(err: unknown, operation: string, options: AllOptions<O, I>, codeIfNon: string = 'ELOCK') {
+  protected _onError(err: unknown, operation: string, options: AllOptions<O, I>, codeIfNon: string = 'LockError') {
     if (this._isAlreadyCancelled(options)) return;
     const code: string = (err instanceof Error && 'code' in err && err.code ? String(err.code) : codeIfNon);
     this.#setMonitor({ cancelled: true, reason: code, cause: err, operation}, options);
@@ -526,7 +526,7 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
    * @returns A `Promise` that resolves with the return value of `onLockFn`.
    */
   protected async _withLock<T>(onLockFn: CallbackOnLock<T>, options: AllOptions<O, I>): Promise<T> {
-    REQUIRE_DEBUG(onLockFn && typeof onLockFn === 'function', 'Invalid onLockFn.', LockError, {code: 'EINVAL'});
+    REQUIRE_DEBUG(onLockFn && typeof onLockFn === 'function', 'Invalid onLockFn.', LockError, {code: 'InvalidError'});
 
     const whithLockInContext = async (): Promise<T> => {
       // Preparing for recursive lock checks.
@@ -554,7 +554,6 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
 
       // Exeute locking operations.
       const start = Date.now();
-      //const timeout = options.timeoutMs;
       const exec = async (): Promise<T> => {
         options._queueTimeSpent = Date.now() - start;
         return this.#execLockCommon<T>(
@@ -618,8 +617,11 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
    * @internal
    * Add a lock request (callback) to the queue. 
    */
+  // 受付キューのタイムアウトー＞既にロックされているから、タイムアウト（LockAcquisitionTimeout？）　タイムアウトエラーで、理由は、同キー解除待ち（LockAcquisitionTimeout）
+  // 実行キューのタイムアウトー＞ロック取得タイムアウト、、別ロックが処理中でロック取得できなかった。
+  // ★★★結論！　LockAcquisitionTimeout　改め ロック取得タイムアウト、そして、その理由(cause)に、受付キュー内タイムアウト、あるいは、実行キュー内タイムアウト、ネストキュー内タイムアウト、、、となる。
   async #enqueue<T>(cb: () => Promise<T>, options: AllOptions<O, I>): Promise<T> {
-    REQUIRE_DEBUG(this._config.queueManager !== undefined, 'queueManager is undefined!', LockError, { code: 'EINVAL' });
+    REQUIRE_DEBUG(this._config.queueManager !== undefined, 'queueManager is undefined!', LockError, { code: 'InvalidError' });
     options._queueId = this.#getQueueId(options);
     try {
       return await this._config.queueManager!.enqueue<T>({
@@ -629,25 +631,25 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
         type: this.#isNested ? 'nested' : 'regular',
       }, {
         timeout: options.timeoutMs,
-        reason: new QueueWaitTimeout(undefined, {
-          timeoutMs: options.timeoutMs,
-          key: this.#key,
-        })
       });
     }
     catch (err) {
       if (err instanceof QueueMaxRequestsExceeded) {
-        throw new PendingLocksExceeded(undefined, {
-          maxPending: err.maxRequests,
+        throw new LockRequestsExceeded(undefined, {
+          maxRequests: err.maxRequests,
           key: this.#key,
           props: { cause: err }
         })
       }
       if (err instanceof QueueWaitTimeout) {
-        throw new AlreadyLocked(undefined, {
+        throw new LockAcquisitionTimeout(
+          err.queueType === 'execution' 
+          ? "Timeout while waiting for the completion of other requests."
+          : "Timeout while waiting for the completion of requests with the same key.", {
           key: this.#key,
           timeoutMs: options.timeoutMs,
-          props: { cause: err, reason: 'ExistingLock' }
+          reason: err.queueType === 'execution' ? 'QueueTimeout' : 'LockInProgress',
+          props: { cause: err }
         })
       } 
       throw err;
@@ -662,9 +664,9 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
    * @returns A `Promise` that resolves to the return value of onLockFn.
    */
   async #execCallback<T>(onLockFn: CallbackOnLock<T>, options: AllOptions<O, I>): Promise<T> {
-    REQUIRE_DEBUG(options._monitor !== undefined, 'options._monitor is undefined!', LockError, { code: 'EINVAL' });
+    REQUIRE_DEBUG(options._monitor !== undefined, 'options._monitor is undefined!', LockError, { code: 'InvalidError' });
     let context = this.#getLockContext();
-    REQUIRE_DEBUG(context !== undefined, 're-entrant context is undefined!', LockError, { code: 'EINVAL' });
+    REQUIRE_DEBUG(context !== undefined, 're-entrant context is undefined!', LockError, { code: 'InvalidError' });
     options._contextId = context!.id;
     options._monitor = context!.monitor;
     // Execute the callback within a context that inherits the current context information 
@@ -743,7 +745,7 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
    */
   get #isNested(): boolean {
     REQUIRE_DEBUG(this.#getLockContext()?.heldLocks !== undefined, "Lock context is undefined. Maybe a bug.", LockError, { 
-      code: 'EINVAL'
+      code: 'InvalidError'
     }, {
       name: 'LockContext'
     });

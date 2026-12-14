@@ -91,9 +91,10 @@ export function typedKeys<O extends object>(obj: O): Array<keyof O> {
   return Object.keys(obj) as Array<keyof O>;
 }
 
+/** @internal */
 export function checkValuesType<T extends (LockBaseConfig | LockBaseOptions)>(target: T, reference: T, type: 'options' | 'configuration', ErrorClass: ErrorClassType) {
   REQUIRE_DEBUG(ErrorClass.name === 'InvalidConfiguration' || ErrorClass.name === 'InvalidOptions',
-    "Invalid param.", LockError, { code: 'EINVAL', props: { name: 'ErrorClass' }}
+    "Invalid param.", LockError, { code: 'InvalidError', props: { name: 'ErrorClass' }}
   )
   const badKeys = [] as string[];
   const msg = `The specified ${type} contains values of invalid types.`;
@@ -124,6 +125,6 @@ export function checkValuesType<T extends (LockBaseConfig | LockBaseOptions)>(ta
   let badKeys = [] as string[];
   const msg = `The specified ${type} contains values of invalid types.`;
   const result = checkValuesType(target, reference, badKeys);
-  REQUIRE(result, msg, ErrorClass, { code: 'EINVAL', props: { names: badKeys } });
+  REQUIRE(result, msg, ErrorClass, { code: 'InvalidError', props: { names: badKeys } });
 }
 */

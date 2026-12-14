@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
-import { AlreadyLocked, FileLock, ReleaseFailed, type FileLockConfig } from '../src/index.ts';
+import { LockAcquisitionTimeout, FileLock, ReleaseFailed, type FileLockConfig } from '../src/index.ts';
 import { getLockMetaPath, removeLockFiles, sleepAsync, execChild, stdOut, childErrCount, childExecCount, childErrors, resetExecResources, TestLock, type Options, getLockMeta, setLockMeta } from './FileLockTestCommon.ts';
 
 const childExecCounts = [] as number[];
@@ -112,7 +112,7 @@ describe('Testing for conflicts with other processes.', () => {
       { timeoutMs: 0}
     );
     const results = await Promise.allSettled([child.promise, pp]);
-    // One of them has resulted in a timeout error (AlreadyLocked).
+    // One of them has resulted in a timeout error (LockAcquisitionTimeout).
     expect(results[0]).toMatchObject({
       status: 'fulfilled',
       value: { code: 0, signal: null }
@@ -121,8 +121,9 @@ describe('Testing for conflicts with other processes.', () => {
       status: 'rejected',
       reason: {
         message: "The `lock file` already exists.",
-        code: 'EALREADYLOCKED',
-        reason: "ExistingLock",
+        code: 'AcquisitionTimeout',
+        reason: "LockInProgress",
+        timeoutMs: 0,
         key: key
       }
     });
@@ -162,7 +163,7 @@ describe('Testing for conflicts with other processes.', () => {
   } 
 
   it("Using the same key, the parent process is started first, which causes the child process to encounter a timeout error.", async () => {
-    await testChildError('childTimeout', { sleep: 1000, timeout: 500 }, { sleep: 150, waitAquired: false }, false, 'AlreadyLocked');
+    await testChildError('childTimeout', { sleep: 1000, timeout: 500 }, { sleep: 150, waitAquired: false }, false, 'LockAcquisitionTimeout');
   });
 
   it("Using the same key, the child process was launched first, but a TTL error occurred, resulting in the process being cancelled; meanwhile, the parent process proceeded with the locking operation.", async () => {
@@ -182,7 +183,7 @@ describe('Testing for conflicts with other processes.', () => {
 
     const results = await Promise.allSettled([child.promise, pp]);
 
-    // One of them has resulted in a timeout error (AlreadyLocked).
+    // One of them has resulted in a timeout error (LockAcquisitionTimeout).
     expect(results[0]).toMatchObject({
       status: 'rejected',
       //reason: "child failed: code=null signal=SIGTERM msg=" 子プロセスの理由は問わない！！
@@ -220,7 +221,7 @@ describe('Testing for conflicts with other processes.', () => {
     expect(results[1]).toMatchObject({
       status: 'rejected',
       reason: {
-        code: "ERELEASE",
+        code: "ReleaseFailed",
         key,
         message: "Processing is interrupted because the lock release or lock counter decrement failed."
       }
@@ -229,7 +230,7 @@ describe('Testing for conflicts with other processes.', () => {
   });
 
   it("Using the same key, the child process is started first; then the parent attempts to acquire the lock (with a timeout of 0 and re-entry enabled) — resulting in a timeout error.", async () => {
-    const key = 'rentryAlreadyLocked';
+    const key = 'reentryLockAcquisitionTimeout';
     const child = await execChild('lock', { key, sleep: 1000, ttlMs: 2000, timeOutMs: 0, waitAquired: true });
     const parentPr = FileLock.withLock(key, () => {
       return 'completed'
@@ -241,11 +242,11 @@ describe('Testing for conflicts with other processes.', () => {
     // The result of child.
     expect(results[0]).toMatchObject({ status: 'fulfilled'/*, value: 'completed'*/ });
     // The result of parent.
-    expect('reason' in results[1] && results[1].reason instanceof AlreadyLocked).toBeTruthy();
+    expect('reason' in results[1] && results[1].reason instanceof LockAcquisitionTimeout).toBeTruthy();
     expect(results[1]).toMatchObject({
       status: 'rejected',
       reason: {
-        code: "EALREADYLOCKED",
+        code: "AcquisitionTimeout",
         key,
         message: "The `lock file` already exists."
       }

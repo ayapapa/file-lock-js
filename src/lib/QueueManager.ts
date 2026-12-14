@@ -1,4 +1,4 @@
-import { AsyncQueue, ParallelAsyncQueue, type QueueRequest as Request, type QueueTask } from './Queue .ts';
+import { AsyncQueueBase, AsyncQueue, ParallelAsyncQueue, type QueueRequest as Request, type QueueTask } from './Queue .ts';
 
 /**
  * Queue manager configuration.
@@ -51,11 +51,13 @@ export interface QueueRequest<T> extends Request<T> {
  * Queue definition.
  */
 interface Queue {
+  /** Queue. */
+  queue: AsyncQueueBase,
   /** 
    * The unique identifier for the queue. 
    * It is the same as the request ID.
    */
-  id: string;
+  //id: string; // ★★不要だね、これ
   /** Type of the queue. */
   type: QueueType;
   /** Add a request to the queue. */
@@ -72,7 +74,7 @@ export interface TimerInfo {
   /** Timeout millisecconds. */
   timeout: number; 
   /** An error class instance to be thrown upon timeout.*/
-  reason: unknown;
+  //reason: unknown;
 }
 
 /**
@@ -99,7 +101,7 @@ export class QueueManager {
   readonly #config: Required<Config>;
   readonly #regularQueues = new Map<string, AsyncQueue>();
   readonly #nestedQueues = new Map<string, AsyncQueue>();
-  readonly #parallelQueue;
+  readonly #executionQueue;
 
   /** Get max concurrency. */
   public get maxConcurrency() { return this.#config.maxConcurrency };
@@ -126,7 +128,7 @@ export class QueueManager {
   /** Get number of running entries. */
   public get numberOfRunning() {
    return this.#getNumberOfRunning(this.#nestedQueues) 
-    + this.#parallelQueue.numberOfRunning;
+    + this.#executionQueue.numberOfRunning;
   }
 
   /**
@@ -139,7 +141,7 @@ export class QueueManager {
 
   /** Get number of waiting entries. */
   public get numberOfWaiting() {
-    return this.#parallelQueue.numberOfQueued;
+    return this.#executionQueue.numberOfQueued;
   }
 
   /**
@@ -153,7 +155,7 @@ export class QueueManager {
     conf.maxConcurrency = Math.max(conf.maxConcurrency, 1);
     conf.maxRequests = Math.max(conf.maxRequests, 1);
     this.#config = conf as Required<Config>;
-    this.#parallelQueue = new ParallelAsyncQueue('parallelQueue', this.#config.maxConcurrency);
+    this.#executionQueue = new ParallelAsyncQueue(/*'executionQueue', */this.#config.maxConcurrency, new QueueWaitTimeout('execution'));
   }
 
   /**
@@ -162,13 +164,18 @@ export class QueueManager {
    * @param timerInfo Timeout information: the timeout duration and the error object to be thrown upon timeout.
    * @returns A promise that resolves to the return value of a `task`.
    */
-  public async enqueue<T>(request: QueueRequest<T>/*id: string,task: QueueTask<T>*/, timerInfo: TimerInfo/*, type: Type = 'regular'*/): Promise<T> {
-    const type = request.type ?? 'regular';
-    //return this.getCandidates()[0].enqueue<T>(task, timerInfo);
+  public async enqueue<T>(request: QueueRequest<T>, timerInfo: TimerInfo): Promise<T> {
     if (this.numberOfRequests >= this.#config.maxRequests) {
       throw new QueueMaxRequestsExceeded(this.#config.maxRequests)
     }
-    return this.#getQueue(request.queueId, type).enqueue<T>(request, timerInfo);
+
+    const qInfo = this.#getQueueInfo(request.queueId, request.type ?? 'regular');
+    // If the timeout is 0 and there are remaining items in the queue, treat it as an immediate timeout.
+    if (timerInfo.timeout <= 0 && (qInfo.queue.numberOfQueued + qInfo.queue.numberOfRunning) > 0) {
+      throw new QueueWaitTimeout('regular');
+    }
+
+    return qInfo.enqueue<T>(request, timerInfo);
   }
 
   /** 
@@ -176,21 +183,21 @@ export class QueueManager {
    * @param id  An identifier for a dedicated queue. It is recommended to use one that is uniquely linked to the lock key.
    * @returns A queue dedicated to a specific ID.
    */
-  #getQueue(id: string, type: QueueType): Queue {
+  #getQueueInfo(id: string, type: QueueType): Queue {
     let queues, pq;
     if (type === 'regular') {
       queues = this.#regularQueues;
-      pq = this.#parallelQueue;
+      pq = this.#executionQueue;
      }
      else {
       queues = this.#nestedQueues;
      }
     let q = queues.get(id);
     if (!q) {
-      queues.set(id, (q = new AsyncQueue(id, pq)));
+      queues.set(id, (q = new AsyncQueue(/*id, */new QueueWaitTimeout(type), pq)));
     }
     return {
-      id: q.id,
+      queue: q,
       type,
       enqueue: async <T>(request: QueueRequest<T>, timerInfo: TimerInfo) => {
         return this.#enqueue(q, request, timerInfo);
@@ -229,11 +236,30 @@ export class QueueManager {
 
 /** Max requests exceeded error. */
 export class QueueMaxRequestsExceeded extends Error {
-  maxRequests: number;
+  /** Maximum number of reauests. */
+  public readonly maxRequests: number;
+  /** 
+   * Constructor
+   * @param maxRequests - Maximum number of requests managed in queue manager.
+   */
   constructor(maxRequests: number) {
-    super('The number of pending entries has reached the maximum limit.');
+    super('The number of entries being managed has reached the limit.');
     this.maxRequests = maxRequests;
   }
+}
+
+/** Queue wait time timeout error. */
+export class QueueWaitTimeout extends Error {
+	/** Maximum number of reauests. */
+	public queueType: QueueType | 'execution';
+	/**
+	 * Constructor.
+	 * @param type  Type of queue.
+	 */
+	constructor(type: QueueType | 'execution') {
+		super("Queue wait timeout.");
+		this.queueType = type;
+	}
 }
 
 export { type Config as QueueMgrConfig, type QueueTask };

@@ -2,16 +2,16 @@
 	import { type CallbackOnLock, type MaybePromise } from './lib/LockBase.ts';
 	import { createFileLock, FileLock, type FileLockClass } from './lib/FileLock.ts';
 	import { FileLockError, LockCompromised, LockDirectoryCreationFailed, LockDirectoryStatFailed, type FileLockErrorCode } from './lib/FileLockErrors.ts';
-	import { AlreadyLocked, DeadlockDetected, InvalidConfiguration, InvalidOptions, LockError, 
-		PendingLocksExceeded, QueueWaitTimeout, ReleaseFailed, TTLExceeded, type LockErrorCode, type LockErrorProps } from './lib/LockBaseErrors.ts'
+	import { LockAcquisitionTimeout, DeadlockDetected, InvalidConfiguration, InvalidOptions, LockError, 
+		LockRequestsExceeded, ReleaseFailed, TTLExceeded, type LockErrorCode, type LockErrorProps } from './lib/LockBaseErrors.ts'
 	import { type FileLockOptions } from './lib/FileLockOptions.ts';
 	import { type FileLockConfig } from './lib/FileLockConfig.ts';
 	import { type Monitor as LockMonitor } from './lib/LockMonitor.ts';
-	import { QueueManager, QueueMaxRequestsExceeded, type QueueMgrConfig, type QueueRequest, type QueueTask, type QueueType, type TimerInfo } from './lib/QueueManager.ts';
+	import { QueueManager, QueueWaitTimeout, type QueueMgrConfig, type QueueRequest, type QueueTask, type QueueType, type TimerInfo } from './lib/QueueManager.ts';
 	import { type HistoryInfo as FileLockHistoryInfo } from './lib/FileLockClass.ts';
 	export {
 		createFileLock,
-		AlreadyLocked,
+		LockAcquisitionTimeout,
 		DeadlockDetected, 
 		FileLock,
 		FileLockError,
@@ -21,9 +21,8 @@
 		LockDirectoryCreationFailed,
 		LockDirectoryStatFailed,
 		LockError,
-		PendingLocksExceeded,
+		LockRequestsExceeded,
 		QueueManager,
-		QueueMaxRequestsExceeded,
 		QueueWaitTimeout,
 		ReleaseFailed,
 		TTLExceeded,

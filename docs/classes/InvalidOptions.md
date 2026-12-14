@@ -6,7 +6,7 @@
 
 # Class: InvalidOptions
 
-Defined in: [src/lib/LockBaseErrors.ts:132](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/LockBaseErrors.ts#L132)
+Defined in: [src/lib/LockBaseErrors.ts:140](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/LockBaseErrors.ts#L140)
 
 Invalid options error.
 
@@ -20,7 +20,7 @@ Invalid options error.
 
 > **new InvalidOptions**(`msg?`, `params?`): `InvalidOptions`
 
-Defined in: [src/lib/LockBaseErrors.ts:140](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/LockBaseErrors.ts#L140)
+Defined in: [src/lib/LockBaseErrors.ts:148](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/LockBaseErrors.ts#L148)
 
 Constructor.
 
@@ -35,16 +35,18 @@ Error message.
 ##### params?
 
 Parameters.
-- name: `string` | `string`[]  Invalid property's key or keys. 
-- props: `LockErrorProps`    Additional properties.
 
 ###### name?
 
 `string` \| `string`[]
 
+Invalid property name(s).
+
 ###### props?
 
 [`LockErrorProps`](../type-aliases/LockErrorProps.md)
+
+Additional properties.
 
 #### Returns
 
@@ -70,9 +72,9 @@ Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:26
 
 ### code
 
-> **code**: `string` = `'ELOCK'`
+> **code**: `string` = `'LockError'`
 
-Defined in: [src/lib/LockBaseErrors.ts:12](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/LockBaseErrors.ts#L12)
+Defined in: [src/lib/LockBaseErrors.ts:12](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/LockBaseErrors.ts#L12)
 
 #### Inherited from
 

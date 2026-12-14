@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { FileLockImpl, getHistoryPath,  getLockMetaPath, getLockSharerDir, removeLockFiles, setLockMeta, sleepAsync, TestLock  } from './FileLockTestCommon.ts';
-import { AlreadyLocked, type FileLockConfig,  FileLock, FileLockError, PendingLocksExceeded, QueueManager, ReleaseFailed, type LockMonitor, type FileLockOptions } from '../src/index.ts';
+import { LockAcquisitionTimeout, type FileLockConfig,  FileLock, FileLockError, LockRequestsExceeded, QueueManager, ReleaseFailed, type LockMonitor, type FileLockOptions } from '../src/index.ts';
 
 let orgConfig: FileLockConfig;
 beforeEach(() => {
@@ -25,9 +25,9 @@ describe('FileLockError2', () => {
       await FileLock.withLock(key, () => {}, { timeoutMs: 0 });
     }
     catch (err) {
-      expect(err).instanceOf(AlreadyLocked);
+      expect(err).instanceOf(LockAcquisitionTimeout);
       expect(err).toMatchObject({
-        code: "EALREADYLOCKED",
+        code: "AcquisitionTimeout",
         key,
         message: "The `lock file` already exists, but its metadata is invalid.",
         reason: "InvalidMetadata",
@@ -90,17 +90,17 @@ describe('FileLockError2', () => {
      "and the subsequent attempt to delete the empty file also fails.(FileLockError)", async () => {
     const key = 'testKey_18465xx_unlink'
     await testWriteAndUnlinkError(key, 50, FileLockError, {
-      code: "EIO",
+      code: "FileIoError",
       message: "Failed to acquire the lock due to a file I/O error.",
       key,
     });
   });
 
   it("The generation (writing) of the `lock file` fails when the preliminary lock is not held, " +
-     "and the subsequent attempt to delete the empty file also fails.(AlreadyLocked)", async () => {
-    const key = 'testKey_18465xx_unlink_AlreadyLocked'
-    await testWriteAndUnlinkError(key, 500, AlreadyLocked, {
-      code: "EALREADYLOCKED",
+     "and the subsequent attempt to delete the empty file also fails.(LockAcquisitionTimeout)", async () => {
+    const key = 'testKey_18465xx_unlink_LockAcquisitionTimeout'
+    await testWriteAndUnlinkError(key, 500, LockAcquisitionTimeout, {
+      code: "AcquisitionTimeout",
       message: "The `lock file` already exists and may still be updating.",
       reason: "Updating",
       key,
@@ -126,7 +126,7 @@ describe('FileLockError2', () => {
     catch (err) {
       expect(err).instanceOf(FileLockError);
       expect(err).toMatchObject({
-        code: "EIO",
+        code: "FileIoError",
         key,
         message: "Failed to acquire the lock due to a file I/O error.",
       });
@@ -155,7 +155,7 @@ describe('FileLockError2', () => {
     catch (err) {
       expect(err).instanceOf(ReleaseFailed);
       expect(err).toMatchObject( {
-        code: "ERELEASE",
+        code: "ReleaseFailed",
         key,
         message: "Processing is interrupted because the lock release or lock counter decrement failed.",
       });
@@ -184,9 +184,9 @@ describe('FileLockError2', () => {
       );
     }
     catch (err) {
-      expect(err).instanceOf(AlreadyLocked);
+      expect(err).instanceOf(LockAcquisitionTimeout);
       expect(err).toMatchObject({
-        code: "EALREADYLOCKED",
+        code: "AcquisitionTimeout",
         message: "The `lock file` already exists and may still be initializing.",
         key,
         reason: "Initializing",
@@ -223,12 +223,12 @@ describe('FileLockError2', () => {
     catch (err) {
       expect(err).instanceOf(FileLockError);
       const cause = {
-        code: "EHISTORY",
+        code: "HistoryError",
         history: histPath,
         message: "Failed to parse the history file.",
       }
       expect(err).toMatchObject({
-        code: "EHISTORY",
+        code: "HistoryError",
         message: "Failed to acquire the lock due to history parsing failure.",
         causes: [cause/*, cause*/],
       });
@@ -356,7 +356,7 @@ describe('FileLockError2', () => {
       false, 
       FileLockError,
       {
-        code: "EIO",
+        code: "FileIoError",
         key,
         message: "Failed to acquire the lock due to a file I/O error.",
       }
@@ -374,13 +374,8 @@ describe('FileLockError2', () => {
         return orgFn(...args);
       },
       true, 
-      AlreadyLocked,
-      {
-        code: "EALREADYLOCKED",
-        path: getLockMetaPath(key),
-        key: key,
-        message: `Failed to the lock because the '${key}' is already locked.`
-      }
+      LockAcquisitionTimeout,
+      {}
     );
   });
 
@@ -401,11 +396,11 @@ describe('FileLockError2', () => {
       false, // error
       FileLockError,
       {
-        code: 'EIO',
+        code: 'FileIoError',
         message: "Failed to acquire the lock due to a file I/O error.",
         key,
         causes: [{
-          code: 'EIO',
+          code: 'FileIoError',
           key,
           message: "Failed to add the lock request to `lock sharer directory`.",
           causes: [{
@@ -438,11 +433,11 @@ describe('FileLockError2', () => {
       false, // error
       FileLockError,
       {
-        code: "EIO",
+        code: "FileIoError",
         key,
         message: "Failed to acquire the lock due to a file I/O error.",
         causes: [{
-          code: "EIO",
+          code: "FileIoError",
           key,
           message: "Failed to add the lock request to `lock sharer directory`.",
           causes: [{
@@ -470,7 +465,7 @@ describe('FileLockError2', () => {
       message: "Failed to read the direcroty.(readdirSync error)",
     };
     const cause = {
-          code: 'EIO',
+          code: 'FileIoError',
           key,
           sharerDir: targetPath,
           message: "Failed to count the `lock sharer`.",
@@ -489,7 +484,7 @@ describe('FileLockError2', () => {
       false, // error
       ReleaseFailed,
       {
-        code: "ERELEASE",
+        code: "ReleaseFailed",
         key,
         message: "Processing is interrupted because the lock release or lock counter decrement failed.",
         causes: [cause]
@@ -508,7 +503,7 @@ describe('FileLockError2', () => {
       message: "Failed to remove the file.(unlinkSync error)",
     };
     const cause = {
-          code: 'EIO',
+          code: 'FileIoError',
           key,
           message: "Failed to remove the lock request from the `lock sharer`.",
           causes: [cause2]
@@ -526,7 +521,7 @@ describe('FileLockError2', () => {
       false, // error
       ReleaseFailed,
       {
-        code: "ERELEASE",
+        code: "ReleaseFailed",
         key,
         message: "Processing is interrupted because the lock release or lock counter decrement failed.",
         causes: [cause]
@@ -548,9 +543,9 @@ describe('FileLockError2', () => {
         return orgFn(...args);
       },
       false, // error
-      AlreadyLocked,
+      LockAcquisitionTimeout,
       {
-        code: "EALREADYLOCKED",
+        code: "AcquisitionTimeout",
         key,
         reason: "MetadataReadError",
         message: "The `lock file` already exists, but its validity could not be determined due to an I/O error.",
@@ -573,9 +568,9 @@ describe('FileLockError2', () => {
         return orgFn(...args);
       },
       false, 
-      AlreadyLocked,
+      LockAcquisitionTimeout,
       {
-        code: "EALREADYLOCKED",
+        code: "AcquisitionTimeout",
         key,
         reason: "MetadataReadError",
         message: "The `lock file` already exists, but its validity could not be determined due to an I/O error.",
@@ -602,11 +597,11 @@ describe('FileLockError2', () => {
 
     const results = await Promise.allSettled([p1, p2]);
 
-    // One of them has resulted in a timeout error (AlreadyLocked).
+    // One of them has resulted in a timeout error (LockAcquisitionTimeout).
     expect(results[0].status === 'rejected' || results[1].status === 'rejected').toBeTruthy();
     for(const r of results) {
       if (r.status === 'fulfilled') expect(r.value).toBe('completed.');
-      else                          expect(r.reason).instanceOf(AlreadyLocked);
+      else                          expect(r.reason).instanceOf(LockAcquisitionTimeout);
     }
     expect(TestLock.isReleasedState(key1)).toBeTruthy();
     expect(TestLock.isReleasedState(key2)).toBeTruthy();
@@ -622,9 +617,9 @@ it("Deliberately create an invalid lock file and verify that it results in an er
       await FileLock.withLock(key, () => {}, { /*heartbeatTtlMs: 200, */timeoutMs: 300 });
     }
     catch (err) {
-      expect(err).instanceOf(AlreadyLocked);
+      expect(err).instanceOf(LockAcquisitionTimeout);
       expect(err).toMatchObject({
-        code: "EALREADYLOCKED",
+        code: "AcquisitionTimeout",
         key,
         reason: "InvalidMetadata",
         message: "The `lock file` already exists, but its metadata is invalid."
@@ -660,7 +655,7 @@ it("Deliberately create an invalid lock file and verify that it results in an er
     catch (err) {
       expect(err).instanceOf(FileLockError);
       expect(err).toMatchObject({
-        code: "EIO",
+        code: "FileIoError",
         key,
         message: "Failed to acquire the lock due to a file I/O error.",
         causes: [{
@@ -704,7 +699,7 @@ it("Deliberately create an invalid lock file and verify that it results in an er
     catch (err) {
       expect(err).instanceOf(FileLockError);
       expect(err).toMatchObject({
-        code: "EIO",
+        code: "FileIoError",
         key,
         message: "Failed to acquire the lock due to a file I/O error.",
         causes: [{
@@ -739,7 +734,7 @@ it("Deliberately create an invalid lock file and verify that it results in an er
       false, // error
       FileLockError,
       {
-        code: 'EIO',
+        code: 'FileIoError',
         message: "Failed to acquire the lock due to a file I/O error.",
         key,
         causes: [{
@@ -771,7 +766,7 @@ it("Deliberately create an invalid lock file and verify that it results in an er
       false, // error
       FileLockError,
       {
-        code: 'EIO',
+        code: 'FileIoError',
         key,
         message: "Failed to acquire the lock due to a file I/O error.",
         causes: [{
@@ -830,7 +825,7 @@ it("Deliberately create an invalid lock file and verify that it results in an er
       false, // error
       FileLockError,
       {
-        code: 'EIO',
+        code: 'FileIoError',
         message: "Failed to acquire the lock due to a file I/O error.",
         key,
         causes: [{
@@ -874,8 +869,8 @@ it("Deliberately create an invalid lock file and verify that it results in an er
     }
   });
 
-  it("PendingLocksExceeded.", async () => {
-    const keys = ['PendingLocksExceeded_Error1', 'PendingLocksExceeded_Error2', 'PendingLocksExceeded_Error3'];
+  it("LockRequestsExceeded.", async () => {
+    const keys = ['LockRequestsExceeded_Error1', 'LockRequestsExceeded_Error2', 'LockRequestsExceeded_Error3'];
     const pr = [] as Promise<unknown>[];
     try {
       FileLock.setConfig({ queueManager: new QueueManager({ maxConcurrency: 1, maxRequests: 1 }) });
@@ -884,15 +879,42 @@ it("Deliberately create an invalid lock file and verify that it results in an er
       pr.push(FileLock.withLock(keys[1], async () => { await sleepAsync(100); }));
       pr.push(FileLock.withLock(keys[2], async () => { await sleepAsync(100); }));
       await Promise.all(pr);
-      //console.log(result)
     }
     catch (err) {
-      //console.log(err);
-      expect(err).instanceOf(PendingLocksExceeded);
+      expect(err).instanceOf(LockRequestsExceeded);
       expect(err).toMatchObject({
-        code: "EMAXPENDING",
-        maxPending: 1,
-        message: "The number of pending lock requests exceeds the allowable limit."
+        code: "MaxRequestsExceeded",
+        maxRequests: 1,
+        message: "The number of lock requests exceeds the allowable limit."
+      });
+    }
+    finally {
+      await Promise.allSettled(pr);
+    }
+  });
+
+  it("QueueTimeout.", async () => {
+    const keys = ['QueueTImeout_Error1', 'QueueTImeout_Error2'];
+    const pr = [] as Promise<unknown>[];
+    try {
+      FileLock.setConfig({ queueManager: new QueueManager({ maxConcurrency: 1, maxRequests: 2 }) });
+      expect(FileLock.numberOfQueues).toBe(0);
+      pr.push(FileLock.withLock(keys[0], async () => { await sleepAsync(750); }));
+      pr.push(FileLock.withLock(keys[1], async () => { await sleepAsync(100); }, { timeoutMs: 0 }));
+      await Promise.all(pr);
+    }
+    catch (err) {
+      expect(err).instanceOf(LockAcquisitionTimeout);
+      expect(err).toMatchObject({
+        message: "Timeout while waiting for the completion of other requests.",
+        code: "AcquisitionTimeout",
+        key: "QueueTImeout_Error2",
+        timeoutMs: 0,
+        reason: "QueueTimeout",
+        cause: {
+          queueType: "execution",
+          message: "Queue wait timeout."
+        },
       });
     }
     finally {

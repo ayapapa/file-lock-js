@@ -6,7 +6,7 @@
 
 # Class: LockError\<C\>
 
-Defined in: [src/lib/LockBaseErrors.ts:11](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/LockBaseErrors.ts#L11)
+Defined in: [src/lib/LockBaseErrors.ts:11](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/LockBaseErrors.ts#L11)
 
 Basic lock handling error.
 
@@ -16,11 +16,10 @@ Basic lock handling error.
 
 ## Extended by
 
-- [`AlreadyLocked`](AlreadyLocked.md)
+- [`LockAcquisitionTimeout`](LockAcquisitionTimeout.md)
 - [`DeadlockDetected`](DeadlockDetected.md)
 - [`FileLockError`](FileLockError.md)
-- [`PendingLocksExceeded`](PendingLocksExceeded.md)
-- [`QueueWaitTimeout`](QueueWaitTimeout.md)
+- [`LockRequestsExceeded`](LockRequestsExceeded.md)
 - [`ReleaseFailed`](ReleaseFailed.md)
 - [`TTLExceeded`](TTLExceeded.md)
 
@@ -36,7 +35,7 @@ Basic lock handling error.
 
 > **new LockError**\<`C`\>(`msg`, `params?`): `LockError`\<`C`\>
 
-Defined in: [src/lib/LockBaseErrors.ts:20](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/LockBaseErrors.ts#L20)
+Defined in: [src/lib/LockBaseErrors.ts:20](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/LockBaseErrors.ts#L20)
 
 Constructor.
 
@@ -51,16 +50,18 @@ Error message.
 ##### params?
 
 Parameters.
-- code: `string`  Error code. 
-- props: `LockErrorProps`  Additional properties.
 
 ###### code?
 
 `C`
 
+Error code.
+
 ###### props?
 
 [`LockErrorProps`](../type-aliases/LockErrorProps.md) \| `null`
+
+Additional properties.
 
 #### Returns
 
@@ -86,9 +87,9 @@ Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:26
 
 ### code
 
-> **code**: `string` = `'ELOCK'`
+> **code**: `string` = `'LockError'`
 
-Defined in: [src/lib/LockBaseErrors.ts:12](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/LockBaseErrors.ts#L12)
+Defined in: [src/lib/LockBaseErrors.ts:12](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/LockBaseErrors.ts#L12)
 
 ***
 

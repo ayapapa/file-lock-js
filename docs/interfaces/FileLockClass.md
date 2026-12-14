@@ -6,7 +6,7 @@
 
 # Interface: FileLockClass
 
-Defined in: src/lib/FileLockClass.ts:19
+Defined in: [src/lib/FileLockClass.ts:19](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/FileLockClass.ts#L19)
 
 Interface of FileLock.
 
@@ -18,7 +18,7 @@ Interface of FileLock.
 
 > **get** **defaultConfig**(): `Readonly`\<[`FileLockConfig`](FileLockConfig.md)\>
 
-Defined in: src/lib/FileLockClass.ts:23
+Defined in: [src/lib/FileLockClass.ts:23](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/FileLockClass.ts#L23)
 
 Get default configurations.
 
@@ -34,7 +34,7 @@ Get default configurations.
 
 > **get** **defaultOptions**(): `Readonly`\<[`FileLockOptions`](FileLockOptions.md)\>
 
-Defined in: src/lib/FileLockClass.ts:25
+Defined in: [src/lib/FileLockClass.ts:25](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/FileLockClass.ts#L25)
 
 Get default options.
 
@@ -50,7 +50,7 @@ Get default options.
 
 > **get** **defaultQueueManager**(): `Readonly`\<[`QueueManager`](../classes/QueueManager.md)\>
 
-Defined in: src/lib/FileLockClass.ts:27
+Defined in: [src/lib/FileLockClass.ts:27](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/FileLockClass.ts#L27)
 
 get default QueueManager.
 
@@ -66,7 +66,7 @@ get default QueueManager.
 
 > **get** **lockDir**(): `string`
 
-Defined in: src/lib/FileLockClass.ts:34
+Defined in: [src/lib/FileLockClass.ts:34](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/FileLockClass.ts#L34)
 
 Get `lock directory`
 
@@ -82,7 +82,7 @@ Get `lock directory`
 
 > **get** **numberOfQueues**(): `number`
 
-Defined in: src/lib/FileLockClass.ts:40
+Defined in: [src/lib/FileLockClass.ts:40](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/FileLockClass.ts#L40)
 
 get number of queues.
 The initial value matches `maxConcurrency`. 
@@ -98,7 +98,7 @@ If any `extra queue`s are created, their count is also included.
 
 > **getConfig**(): `Readonly`\<[`FileLockConfig`](FileLockConfig.md)\>
 
-Defined in: src/lib/FileLockClass.ts:21
+Defined in: [src/lib/FileLockClass.ts:21](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/FileLockClass.ts#L21)
 
 Get current configurations.
 
@@ -112,7 +112,7 @@ Get current configurations.
 
 > **resetConfig**(): `void`
 
-Defined in: src/lib/FileLockClass.ts:42
+Defined in: [src/lib/FileLockClass.ts:42](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/FileLockClass.ts#L42)
 
 Resets the current settings to their default values.
 
@@ -126,7 +126,7 @@ Resets the current settings to their default values.
 
 > **setConfig**(`config`): `void`
 
-Defined in: src/lib/FileLockClass.ts:46
+Defined in: [src/lib/FileLockClass.ts:46](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/FileLockClass.ts#L46)
 
 Set configurations. Overwrite part of the current settings.
 At the same time, the cache is cleared.
@@ -147,7 +147,7 @@ At the same time, the cache is cleared.
 
 > **withLock**\<`T`\>(`key`, `onLockFn`, `options?`): `Promise`\<`T`\>
 
-Defined in: src/lib/FileLockClass.ts:66
+Defined in: [src/lib/FileLockClass.ts:66](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/FileLockClass.ts#L66)
 
 Acquires a lock for the specified key, executes the function `onLockFn` under exclusive control, 
 and returns a Promise that resolves with the return value of `onLockFn` after the lock is released.
@@ -194,7 +194,7 @@ A Promise that resolves with the return value of onLockFn.
 
 #### Throws
 
-[AlreadyLocked](../classes/AlreadyLocked.md)  Failed to acquire the lock within the specified time. See [FileLockOptions](FileLockOptions.md)'s `timeoutMs`.
+[LockAcquisitionTimeout](../classes/LockAcquisitionTimeout.md)  Failed to acquire the lock within the specified time. See [FileLockOptions](FileLockOptions.md)'s `timeoutMs`.
 
 #### Throws
 

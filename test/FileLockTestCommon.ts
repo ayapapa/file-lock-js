@@ -5,17 +5,21 @@ import { expect } from 'vitest';
 import { PrettyConsole, type Config as PrettyCOnfig,  type LogEntry } from '@ayapapa-npm/pretty-console-js';
 import { pino } from 'pino'
 import { createStream } from 'rotating-file-stream'
-import { AlreadyLocked, FileLock, type FileLockOptions } from '../src/index.ts';
+import { LockAcquisitionTimeout, FileLock, type FileLockOptions } from '../src/index.ts';
 import { createFileLockImpl } from '../src/lib/FileLockImpl.ts';
 
+/** @internal */
 export const FileLockImpl = createFileLockImpl();
 
+/** @internal */
 export async function sleepAsync(ms: number) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
+/** @internal */
 export const isCI = process.env.CI === 'true';
 
+/** @internal */
 const config = { level: 'debug', compact: true } as PrettyCOnfig;
 
 // Do not output file logs during CI (to prevent CI errors)
@@ -65,32 +69,39 @@ if (isCI === false) {
 
 }
 
+/** @internal */
 export const logger = new PrettyConsole(config);
 
+/** @internal */
 export function getLockMetaPath(key: string): string {
   return path.join(TestLock.getLockDirPath(), key + '.json');
 }
 
+/** @internal */
 export function getLockMetaTmpPath(key: string): string {
   return getLockMetaPath(key) + '.tmp';
 }
 
+/** @internal */
 export function getLockSharerDir(key: string): string {
   return path.join(TestLock.getLockDirPath(), key + '.sharer');
 }
 
+/** @internal */
 export const getLockMeta = (key: string) => {
   const lockMetaPath = getLockMetaPath(key);
   const contents: string = fs.readFileSync(lockMetaPath, 'utf8');
   return JSON.parse(contents);
 };
 
+/** @internal */
 export const setLockMeta = (key: string, meta: unknown) => {
   const lockMetaPath = getLockMetaPath(key);
   fs.mkdirSync(path.dirname(lockMetaPath), {recursive: true});
   fs.writeFileSync(lockMetaPath, JSON.stringify(meta));
 };
 
+/** @internal */
 export function removeLockFiles(key: string) {
   const lockMetaPath = getLockMetaPath(key);
   if (fs.existsSync(lockMetaPath)) fs.unlinkSync(lockMetaPath);
@@ -100,10 +111,12 @@ export function removeLockFiles(key: string) {
   if (fs.existsSync(sharer)) fs.rmSync(sharer, { force: true, recursive:true });
 }
 
+/** @internal */
 export function getHistoryPath() {
   return TestLock.getHistoryPath();
 }
 
+/** @internal */
 export interface Options {
   key: string, 
   sleep: number, 
@@ -113,22 +126,31 @@ export interface Options {
   waitAquired?: boolean, // default is false
 };
 
+/** @internal */
 export const commandPath = './subCommand.ts';
+/** @internal */
 export const stdOut: string[] = [];
+/** @internal */
 export const stdErr: string[] = [];
+/** @internal */
 export const childErrors = [] as string[];
+/** @internal */
 export let childErrCount = 0;
+/** @internal */
 export let childExecCount = 0;
 
+/** @internal */
 const childExecCounts = [] as number[];
+/** @internal */
 const childErrCounts = [] as number[];
 
+/** @internal */
 export function eachAfterStressTest() {
   childExecCounts.push(childExecCount);
   childErrCounts.push(childErrCount);
 }
 
-
+/** @internal */
 export function resetExecResources() {
   stdOut.splice(0);
   stdErr.splice(0);
@@ -137,6 +159,7 @@ export function resetExecResources() {
 }
 
 // A function that executes a child process asynchronously.
+/** @internal */
 export async function execChild(command: 'lock' | 'sleep', options: Options) {
   const cmodPath = path.isAbsolute(commandPath) ? commandPath : path.resolve(__dirname, commandPath);
   const args: string[] = [
@@ -201,6 +224,7 @@ const BROKEN_ERRORS = [] as unknown[];
 const COMPROMISED_ERRORS = [] as unknown[];
 const PARENT_ERRORS = [] as unknown[];
 
+/** @internal */
 export function init() {
   childErrors.slice(0);
   childExecCounts.splice(0);
@@ -211,6 +235,7 @@ export function init() {
   PARENT_ERRORS.splice(0);
 }
 
+/** @internal */
 export function report() {
   const cErrs =  [] as string[];
   childErrors.forEach((eStr) => {
@@ -233,6 +258,7 @@ export function report() {
 }
 
 /**
+ * @internal
  * @param n       Number of concurrently executing processes (consisting of one parent (main) process and n-1 child processes)
  * @param oneKey  A key used when setting all items to the same key
  */
@@ -271,7 +297,7 @@ export async function testMultiProcess(n: number, oneKey?: string, opts?: { slee
   }
   else {
     const reason = ('reason' in pResult) ? pResult.reason : ''; 
-    const foundBroken: boolean = reason instanceof AlreadyLocked && reason.message.includes('InvalidMetadata');
+    const foundBroken: boolean = reason instanceof LockAcquisitionTimeout && reason.message.includes('InvalidMetadata');
     if (BROKEN_ERROR_WATCH_MODE === false) expect(foundBroken).toBeFalsy();
     if (foundBroken) {
       BROKEN_ERRORS.push(reason);
@@ -308,15 +334,18 @@ export async function testMultiProcess(n: number, oneKey?: string, opts?: { slee
 }
 
 /**
+ * @internal
  * Lock for testing
  */
 export class TestLock  {
   // eslint-disable-next-line
   static Impl = FileLockImpl as any;
+  /** @internal */
   static getExitFuncs() {
     return this.Impl._onExitFns;
   }
 
+  /** @internal */
   static isReleasedStateDetail(key: string) {
     return {
       lockfile_removed: fs.existsSync(getLockMetaPath(key)) === false ? 'ok' : 'ng',
@@ -324,6 +353,8 @@ export class TestLock  {
       lockfile_tmp_removed: fs.existsSync(getLockMetaTmpPath(key)) === false? 'ok' : 'ng',
     }
   }
+
+  /** @internal */
   static isReleasedState(key: string): boolean {
     const state = this.isReleasedStateDetail(key);
     return state.lockfile_removed === 'ok'
@@ -331,19 +362,23 @@ export class TestLock  {
         && state.lockfile_tmp_removed === 'ok';
   }
 
+  /** @internal */
   static getLockDirPath() {
     return FileLock.lockDir;
   }
 
+  /** @internal */
   static getHistoryPath(): string {
     return FileLock.historyInfo.historyPath;
   }
 
 
+  /** @internal */
   static testAddOnExit(fn: (code: unknown, signal: unknown)=>void): void {
     this.Impl._addOnExit(fn);
   }
 
+  /** @internal */
   debugLog(...args: unknown[]) {
     TestLock.Impl._debugLog(...args);
   }

@@ -24,6 +24,7 @@ afterEach(() => {
   FileLock.setConfig(orgConfig);
 });
 
+/** @internal */
 export function expectObjectToMatch(
   actual: object,
   expected: object,
@@ -159,7 +160,7 @@ describe('FileLock.Config', () => {
     }
     catch (err) {
       expect(err).instanceOf(LockDirectoryCreationFailed);
-      expect(err).toMatchObject({ code: 'ELOCKDIRCREATE' });
+      expect(err).toMatchObject({ code: 'LockDirectoryCreateError' });
     }
     finally {
       fs.rmSync(dir);
@@ -230,7 +231,7 @@ describe('FileLock.Config', () => {
     }
     catch (err) {
       expect(err).instanceOf(LockDirectoryCreationFailed);
-      expect(err).toMatchObject({ code: 'ELOCKDIRCREATE' });
+      expect(err).toMatchObject({ code: 'LockDirectoryCreateError' });
     }
     finally {
       fs.rmSync(dir, { force: true, recursive: true });
@@ -367,7 +368,7 @@ describe('FileLock.Config', () => {
     catch(err) {
       expect(err).instanceOf(InvalidConfiguration);
       expect(err).toMatchObject({
-        code: 'EINVAL',
+        code: 'InvalidError',
         message: "[REQUIRE] The specified configuration contains values of invalid types."
       });
       if (err instanceof InvalidConfiguration) {
@@ -511,7 +512,7 @@ describe('FileLock.Config', () => {
     catch (err) {
       expect(err).instanceOf(InvalidConfiguration);
       expect(err).toMatchObject({
-        code: "EINVAL",
+        code: "InvalidError",
         message: "[REQUIRE] Updating the `lock directory` is prohibited.",
         name: "lockDirectory",
       });
@@ -534,7 +535,7 @@ describe('FileLock.Config', () => {
     catch (err) {
       expect(err).instanceOf(InvalidConfiguration);
       expect(err).toMatchObject({
-        code: "EINVAL",
+        code: "InvalidError",
         message: "[REQUIRE] Updating the `lock directory` is prohibited.",
         name: "lockDirectory",
       });
@@ -574,7 +575,7 @@ describe('FileLock.Config', () => {
     catch (err) {
       expect(err).instanceOf(InvalidConfiguration);
       expect(err).toMatchObject({
-        code: "EINVAL",
+        code: "InvalidError",
         message: "[REQUIRE] Updating the `lock directory` is prohibited.",
         name: "lockDirectory",
       });
@@ -600,7 +601,7 @@ describe('FileLock.Config', () => {
     catch (err) {
       expect(err).instanceOf(InvalidConfiguration);
       expect(err).toMatchObject({
-        code: "EINVAL",
+        code: "InvalidError",
         message: "[REQUIRE] Updating the `lock directory` is prohibited.",
         name: "lockDirectory",
       });
@@ -624,7 +625,7 @@ describe('FileLock.Config', () => {
     catch (err) {
       expect(err).instanceOf(InvalidConfiguration);
       expect(err).toMatchObject({
-        code: "EINVAL",
+        code: "InvalidError",
         message: "[REQUIRE] Updating the `lock directory` is prohibited.",
         name: "lockDirectory",
       });
@@ -719,7 +720,7 @@ describe('FileLock.Config', () => {
       queueId: "test",
       task: () => { return true;},
       type: 'regular'
-    }, { timeout: 100, reason: "test" });
+    }, { timeout: 100 });
     expect(ret).toBeTruthy();
     expect(queueManager.numberOfQueues).toBe(defaultQueueManager.numberOfQueues);
   });

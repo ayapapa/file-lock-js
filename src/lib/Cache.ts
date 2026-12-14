@@ -1,5 +1,5 @@
 /**
- * @intenal
+ * @internal
  * Definition of cache entry.
  */
 type Entry<V> = {

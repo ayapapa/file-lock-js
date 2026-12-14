@@ -33,7 +33,7 @@
         "${file}",
         "--testTimeout=0",
         "--pool=forks",
-        "--maxWorkers=1"
+        "--maxWorkers=1",
       ],
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal",

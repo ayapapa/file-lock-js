@@ -2,20 +2,20 @@
 export type LockErrorProps = Record<string, unknown>;
 
 /** Error codes for LockBase */
-export type LockErrorCode = 'ELOCK' | 'EDEADLK' | 'ETTLEXCEEDED' | 'EALREADYLOCKED' 
-  | 'EINVAL' | 'ERELEASE' | 'EMAXPENDING' | 'EQUEUETIMEOUT' | 'ENOTIMPL';
+export type LockErrorCode = 'LockError' | 'Deadlock' | 'TtlExceeded' | 'AcquisitionTimeout' 
+  | 'InvalidError' | 'ReleaseFailed' | 'MaxRequestsExceeded' | 'QueueTimeout' | 'NotImplemented';
 
 /**
  * Basic lock handling error. 
  */
 export class LockError<C extends string = LockErrorCode> extends Error {
-  public code:string = 'ELOCK';
+  public code:string = 'LockError';
   /**
    * Constructor.
-   * @param msg   Error message.
-   * @param params  Parameters.
-   * - code: `string`  Error code. 
-   * - props: `LockErrorProps`  Additional properties. 
+   * @param msg     - Error message.
+   * @param params  - Parameters.
+   * @param params.code   - Error code.
+   * @param params.props  - Additional properties. 
    */
   constructor(msg: string, params?: { code?: C, props?: LockErrorProps | null}) {
     super(msg);
@@ -26,7 +26,7 @@ export class LockError<C extends string = LockErrorCode> extends Error {
       writable: true,
     });
     const props = {...params?.props};
-    this.code = (params?.code) ?? 'ELOCK';
+    this.code = (params?.code) ?? 'LockError';
     Object.assign(this, props);
   }
 };
@@ -37,16 +37,16 @@ export class LockError<C extends string = LockErrorCode> extends Error {
 export class DeadlockDetected extends LockError {
   /**
    * Constructor.
-   * @param msg   Error message.
-   * @param params  Parameters.
-   * - key: `string`  `lock key`. 
-   * - props: `LockErrorProps`  Additional properties. 
+   * @param msg     - Error message.
+   * @param params  - Parameters.
+   * @param params.key    - `lock key`.
+   * @param params.props  - Additional properties. 
    */
   constructor(msg?: string, params?: { key: string, props?: LockErrorProps }) {
     msg = msg || 'A deadlock was detected.';
     const props = {...params?.props};
     params?.key && (props.key = params?.key);
-    super(msg, { code: 'EDEADLK' , props });
+    super(msg, { code: 'Deadlock' , props });
   }
 };
 
@@ -56,11 +56,12 @@ export class DeadlockDetected extends LockError {
 export class TTLExceeded extends LockError {
   /**
    * Constructor.
-   * @param msg   Error message.
-   * @param params  Parameters.
+   * @param msg     - Error message.
+   * @param params  - Parameters.
    * - ttlMs: `number`  The specified validity period (time to live) in milliseconds of the lock. 
-   * - key: `string`  `lock key`. 
-   * - props: `LockErrorProps`  Additional properties. 
+   * @param params.key    - `lock key`.
+   * @param params.ttlMs  - The specified validity period (time to live) in milliseconds of the lock.
+   * @param params.props  - Additional properties. 
    */
   constructor(msg?: string, params?: { ttlMs: number, key: string, props?: LockErrorProps }) {
     const ttlMs = params?.ttlMs;
@@ -68,26 +69,31 @@ export class TTLExceeded extends LockError {
     const props = {...params?.props };
     if (ttlMs != null) props.ttlMs = ttlMs;
     if (params?.key != null) props.key = params.key;
-    super(msg, { code: 'ETTLEXCEEDED', props });
+    super(msg, { code: 'TtlExceeded', props });
   }
 };
 
 /** Already locked error. */
-export class AlreadyLocked extends LockError {
+export class LockAcquisitionTimeout extends LockError {
   /**
    * Constructor.
-   * @param msg   Error message.
-   * @param params  Parameters.
-   * - key: `string`  `lock key`. 
-   * - timeoutMs: `number`  Maximum wait time to acquire a lock (in milliseconds).
-   * - props: `LockErrorProps`  Additional properties. 
+   * @param msg     - Error message.
+   * @param params  - Parameters.
+   * @param params.key        - `lock key`.
+   * @param params.timeoutMs  - Maximum wait time to acquire a lock (in milliseconds).
+   * @param params.reason     - Reason. 'LockInProgress', 'QueueTimeout', or any `string`. 
+   * @param params.props      - Additional properties. 
    */
-  constructor(msg?: string, params?: { key: string, timeoutMs?: number, props?: LockErrorProps } ) {
-    const key = params?.key;
-    msg = msg || `Failed to acquire the lock because the '${key ?? "key"}' is already locked.`;
-    const props = {...params?.props};
-    if (key != null) props.key = key;
-    super(msg, { code:'EALREADYLOCKED' , props });
+  constructor(msg?: string, params?: { 
+    key: string, 
+    timeoutMs?: number, 
+    reason?: string,
+    props?: LockErrorProps
+   }) {
+    msg = msg || `The lock could not be acquired within the specified timeout.`;
+    const props = {...params, ...params?.props};
+    delete props.props;
+    super(msg, { code:'AcquisitionTimeout' , props });
   }
 };
 
@@ -95,10 +101,11 @@ export class AlreadyLocked extends LockError {
 class InvalidObjectValueType extends LockError {
   /**
    * Constructor.
-   * @param msg   Error message.
-   * @param params  Parameters.
-   * - name: `string` | `string`[]  Invalid property's key or keys. 
-   * - props: `LockErrorProps`    Additional properties. 
+   * @param msg     - Error message.
+   * @param type    - Type of the object.
+   * @param params  - Parameters.
+   * @param params.name   - Invalid property name(s).
+   * @param params.props  - Additional properties.
    */
   constructor(msg: string | undefined, type : 'options' | 'configuration', params?: { name?: string | string[], props?: LockErrorProps } ) {
     const name: string | string[] | undefined = params?.name;
@@ -110,7 +117,7 @@ class InvalidObjectValueType extends LockError {
       else
         props.names = name;
     }
-    super(msg, { code: 'EINVAL' , props });
+    super(msg, { code: 'InvalidError' , props });
   }
 };
 
@@ -118,10 +125,10 @@ class InvalidObjectValueType extends LockError {
 export class InvalidConfiguration extends InvalidObjectValueType {
   /**
    * Constructor.
-   * @param msg   Error message.
-   * @param params  Parameters.
-   * - name: `string` | `string`[]  Invalid property's key or keys. 
-   * - props: `LockErrorProps`    Additional properties. 
+   * @param msg     - Error message.
+   * @param params  - Parameters.
+   * @param params.name   - Invalid property name(s).
+   * @param params.props  - Additional properties.
    */
   constructor(msg?: string, params?: { name?: string | string[], props?: LockErrorProps } ) {
     super(msg, 'configuration', params);
@@ -132,10 +139,10 @@ export class InvalidConfiguration extends InvalidObjectValueType {
 export class InvalidOptions extends InvalidObjectValueType {
   /**
    * Constructor.
-   * @param msg   Error message.
-   * @param params  Parameters.
-   * - name: `string` | `string`[]  Invalid property's key or keys. 
-   * - props: `LockErrorProps`    Additional properties. 
+   * @param msg     - Error message.
+   * @param params  - Parameters.
+   * @param params.name   - Invalid property name(s).
+   * @param params.props  - Additional properties.
    */
   constructor(msg?: string, params?: { name?: string | string[], props?: LockErrorProps } ) {
     super(msg, 'options', params);
@@ -151,55 +158,36 @@ export class InvalidOptions extends InvalidObjectValueType {
 export class ReleaseFailed extends LockError {
   /**
    * Constructor.
-   * @param msg   Error message.
-   * @param params  Parameters.
-   * - key: `string`  `lock key`. 
-   * - props: `LockErrorProps`  Additional properties. 
+   * @param msg     - Error message.
+   * @param params  - Parameters.
+   * @param params.key    - `lock key`.
+   * @param params.props  - Additional properties.
    */
   constructor(msg?: string, params?: { key: string, props?: LockErrorProps }) {
     msg = msg || "Processing is interrupted because the lock release or lock counter decrement failed.";
     const props = { ...params?.props };
     params?.key     && (props.key = params?.key);
     
-    super(msg, { code: 'ERELEASE' , props });
+    super(msg, { code: 'ReleaseFailed' , props });
   }
 };
 
 /**
- * An error that occurs when the maximum number of all lock requests, including those currently being processed. 
+ * An error that occurs when the maximum number of all lock requests, including those currently pending and being processed. 
  */
-export class PendingLocksExceeded extends LockError {
+export class LockRequestsExceeded extends LockError {
   /**
    * Constructor.
-   * @param msg   Error message.
-   * @param params  Parameters.
-   * - maxRequests: `number`  Specified max number of lock requests allowed at a time. 
-   * - props: `LockErrorProps`  Additional properties. 
+   * @param msg     - Error message.
+   * @param params  - Parameters.
+   * @param params.key          - `lock key`.
+   * @param params.maxRequests  - Maximum number of lock requests in the lock request queue.
+   * @param params.props        - Additional properties.
    */
-  constructor(msg?: string, params?: { maxPending: number, key: string, props?: LockErrorProps }) {
-    msg = msg || "The number of pending lock requests exceeds the allowable limit.";
+  constructor(msg?: string, params?: { maxRequests: number, key: string, props?: LockErrorProps }) {
+    msg = msg || "The number of lock requests exceeds the allowable limit.";
     const props = { ...params?.props };
-    params && (props.maxPending = params.maxPending) && (props.key = params.key);
-    super(msg, { code: 'EMAXPENDING' , props });
-  }
-};
-
-/**
- * Queue wait time timeout error.
- */
-export class QueueWaitTimeout extends LockError {
-  /**
-   * Constructor.
-   * @param msg   Error message.
-   * @param params  Parameters.
-   * - timeoutMs: `number`  Maximum wait time to acquire a lock (in milliseconds).
-   * - key: `string`  `lock key`. 
-   * - props: `LockErrorProps`  Additional properties. 
-   */
-  constructor(msg?: string, params?: { timeoutMs: number, key: string, props?: LockErrorProps }) {
-    msg = msg || "Queue wait timeout.";
-    const props = { ...params?.props };
-    params && (props.timeoutMs = params?.timeoutMs) && (props.key = params.key);
-    super(msg, { code: 'EQUEUETIMEOUT' , props });
+    params && (props.maxRequests = params.maxRequests) && (props.key = params.key);
+    super(msg, { code: 'MaxRequestsExceeded' , props });
   }
 };

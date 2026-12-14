@@ -2,13 +2,13 @@
 
 ***
 
-[@ayapapa-npm/file-lock-js](../api.md) / PendingLocksExceeded
+[@ayapapa-npm/file-lock-js](../api.md) / LockRequestsExceeded
 
-# Class: PendingLocksExceeded
+# Class: LockRequestsExceeded
 
-Defined in: [src/lib/LockBaseErrors.ts:171](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/LockBaseErrors.ts#L171)
+Defined in: [src/lib/LockBaseErrors.ts:179](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/LockBaseErrors.ts#L179)
 
-An error that occurs when the maximum number of all lock requests, including those currently being processed.
+An error that occurs when the maximum number of all lock requests, including those currently pending and being processed.
 
 ## Extends
 
@@ -18,9 +18,9 @@ An error that occurs when the maximum number of all lock requests, including tho
 
 ### Constructor
 
-> **new PendingLocksExceeded**(`msg?`, `params?`): `PendingLocksExceeded`
+> **new LockRequestsExceeded**(`msg?`, `params?`): `LockRequestsExceeded`
 
-Defined in: [src/lib/LockBaseErrors.ts:179](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/LockBaseErrors.ts#L179)
+Defined in: [src/lib/LockBaseErrors.ts:188](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/LockBaseErrors.ts#L188)
 
 Constructor.
 
@@ -35,24 +35,28 @@ Error message.
 ##### params?
 
 Parameters.
-- maxRequests: `number`  Specified max number of lock requests allowed at a time. 
-- props: `LockErrorProps`  Additional properties.
 
 ###### key
 
 `string`
 
-###### maxPending
+`lock key`.
+
+###### maxRequests
 
 `number`
+
+Maximum number of lock requests in the lock request queue.
 
 ###### props?
 
 [`LockErrorProps`](../type-aliases/LockErrorProps.md)
 
+Additional properties.
+
 #### Returns
 
-`PendingLocksExceeded`
+`LockRequestsExceeded`
 
 #### Overrides
 
@@ -74,9 +78,9 @@ Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:26
 
 ### code
 
-> **code**: `string` = `'ELOCK'`
+> **code**: `string` = `'LockError'`
 
-Defined in: [src/lib/LockBaseErrors.ts:12](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/LockBaseErrors.ts#L12)
+Defined in: [src/lib/LockBaseErrors.ts:12](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/LockBaseErrors.ts#L12)
 
 #### Inherited from
 

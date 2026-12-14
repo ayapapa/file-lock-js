@@ -76,11 +76,13 @@ export class LinearDelay extends RetryDelay {
  * and adding some jitter (random variation) to it.
  */
 export class ExponentialDelay extends RetryDelay {
+  /** @internal */
   public constructor(options: DelayOptions) {
     options.factor = options.factor ?? 2;
     options.factor = Math.max(1, options.factor);
     super(options);
   }
+  /** @internal */
   protected override nextRaw() { return this._base * this._factor ** this._attempt; }
 }
 
@@ -91,10 +93,12 @@ export class ExponentialDelay extends RetryDelay {
  * taking the result of `base * factor and adding some jitter (random variation) to it.
  */
 export class FixedDelay extends RetryDelay {
+  /** @internal */
   public constructor(options: DelayOptions) {
     options.factor = options.factor ?? 1;
     super(options);
   }
+  /** @internal */
   protected override nextRaw() { return this._base * this._factor; }
 }
 

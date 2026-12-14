@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { logger, sleepAsync,  removeLockFiles, TestLock, setLockMeta, getLockMetaPath  } from './FileLockTestCommon.ts';
-import { AlreadyLocked, type FileLockConfig, FileLock, } from '../src/index.ts';
+import { LockAcquisitionTimeout, type FileLockConfig, FileLock, } from '../src/index.ts';
 import { randomUUID } from 'node:crypto';
 
 let orgConfig: FileLockConfig;
@@ -32,7 +32,7 @@ describe('FileLock', () => {
       );
     }
     catch (err) {
-      expect(err).instanceOf(AlreadyLocked);
+      expect(err).instanceOf(LockAcquisitionTimeout);
     }
     finally {
       try { removeLockFiles(key); } catch (_e) {;};
@@ -56,7 +56,7 @@ describe('FileLock', () => {
       );
     }
     catch (err) {
-      expect(err instanceof AlreadyLocked).toBe(true);
+      expect(err instanceof LockAcquisitionTimeout).toBe(true);
     }
     finally {
       try { removeLockFiles(key); } catch (_e) {;};

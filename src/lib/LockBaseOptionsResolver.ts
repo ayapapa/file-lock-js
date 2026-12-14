@@ -27,27 +27,30 @@ export abstract class LockBaseOptionsResolver <
   R extends LockBaseRequiredOptions = LockBaseRequiredOptions,
   >
 {
-  /** Options that include all properties */  
+  /**
+   * @internal Options that include all properties.
+   */  
   protected static _allBaseOptions: Required<LockBaseOptions> = {
     allowReentry: false, ttlMs: 0, ttlSec: 0, timeoutMs: 0, timeoutSec: 0, 
   }
 
-  /** Options. */
+  /** @internal Options. */
   readonly #options: O;
 
-  /** Default options. */
+  /** @internal Default options. */
   readonly #defaultOptions: R;
 
-  /** Minimum option values. */
+  /** @internal Minimum option values. */
   readonly #minimumOptions: M;
 
-  /** Get Options that include all properties */
+  /** @internal Get Options that include all properties */
   public get options(): O { return { ...this.#options }; };
 
-  /** Get Options that include all properties */
+  /** @internal Get Options that include all properties */
   protected abstract get _allOptions(): Required<O>;
 
   /**
+   * @internal 
    * Constructor
    * @param userOpts        User options.
    * @param minimumOptions  Minimum option values.
@@ -71,12 +74,13 @@ export abstract class LockBaseOptionsResolver <
     Object.assign(userOpts, { _resolvedOpts: this.#options });
   }
 
-  /** Get options. */
+  /** @internal Get options. */
   public getOptions(): O {
     return this.#options;
   }
 
   /** 
+   * @internal
    * Get an option consisting of required properties. Error if any properties are missing. 
    */
   public getRequiredOptions(): R {
@@ -111,6 +115,7 @@ export abstract class LockBaseOptionsResolver <
   } 
 
   /**
+   * @internal
    * Apply the minimum value.
    */
   #applyMinimum() {
@@ -144,62 +149,46 @@ export abstract class LockBaseOptionsResolver <
     });
   }
 
-  /**
-   * Apply the default values.
-   */
+  /** @internal Apply the default values. */
   #applyDefaults() {
     Object.assign(this.#options, { ...this.#defaultOptions,  ...this.#options});
   }
 
-  /**
-   * Check each option's property type.
-   */
+  /** @internal Check each option's property type. */
   #checkTypes() {
     checkValuesType(this.#options, this._allOptions, 'options', InvalidOptions);
   }
 
   /**
+   * @internal
    * Validate, transform, and complete the user options passed to the constructor.
-   * @param defaultOpts  Defalt options
    */
   #resolveOptions() {
     this.#validateOptions();
     Object.assign(this.#options, this._normalizeOptions(this.#options));
   }
 
-  /**
-   * @internal
-   * Validate options.
-   */
+  /** @internal Validate options. */
   #validateOptions() {
     this.#checkTypes();
     this.#checkCompeting();
   }
 
-  /** 
-   * @internal
-   * get TimeBaseKey-> SecBaseKey map.
-   */
+  /** @internal Get TimeBaseKey.vs.SecBaseKey map. */
   #getSecKeyMap(keys: TimeBasedKey<O>[]): Record<string, keyof O> {
     return Object.fromEntries(
       keys.map(key => [key, `${key}Sec` as keyof O])
     );
   }
 
-  /**
-   * @internal
-   * get TimeBaseKey-> MsBaseKey map.
-   */
+  /** @internal Get TimeBaseKey.vs.MsBaseKey map. */
   #getMsKeyMap(keys: TimeBasedKey<O>[]): Record<string, keyof O> {
     return Object.fromEntries(
       keys.map(key => [key, `${key}Ms` as keyof O])
     );
   }
 
-  /**
-   * @internal
-   * Check for conflicts in option values.
-   */
+  /** @internal Check for conflicts in option values. */
   #checkCompeting() {
     const keys = this._getTimeKeys();
     const secKeyMap = this.#getSecKeyMap(keys);
@@ -213,10 +202,7 @@ export abstract class LockBaseOptionsResolver <
     });
   }
 
-  /**
-   * @internal
-   * Convert a value in seconds to milliseconds.
-   */
+  /** @internal Convert a value in seconds to milliseconds. */
   #convSecToMs() {
     const keys = this._getTimeKeys();
     // Treat this.#options as a type containing only the time key (type assertion)

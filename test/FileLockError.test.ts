@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import { getLockMeta, getLockMetaPath, removeLockFiles, setLockMeta, sleepAsync, TestLock  } from './FileLockTestCommon.ts';
-import { AlreadyLocked, type FileLockConfig, DeadlockDetected, FileLock, FileLockError, LockDirectoryCreationFailed, 
-  LockDirectoryStatFailed, LockError, InvalidConfiguration, InvalidOptions, LockCompromised, PendingLocksExceeded, 
+import { LockAcquisitionTimeout, type FileLockConfig, DeadlockDetected, FileLock, FileLockError, LockDirectoryCreationFailed, 
+  LockDirectoryStatFailed, LockError, InvalidConfiguration, InvalidOptions, LockCompromised, LockRequestsExceeded, 
   QueueManager, ReleaseFailed, TTLExceeded, type LockMonitor } from '../src/index.ts';
 
 let orgConfig: FileLockConfig;
@@ -18,10 +18,10 @@ afterEach(() => {
 
 describe('FileLockError', () => {
 
-  it("If you instantiate FileLockError without arguments, the code property becomes 'EFILELOCK'.", () => {
+  it("If you instantiate FileLockError without arguments, the code property becomes 'FileLockError'.", () => {
     const err = new FileLockError("");
     expect(err).toMatchObject({
-      code: 'EFILELOCK'
+      code: 'FileLockError'
     });
   });
 
@@ -38,7 +38,7 @@ describe('FileLockError', () => {
     catch (err) {
       if (err instanceof Error) {
         expect(err).instanceOf(InvalidOptions);
-        expect('code' in err && err.code === 'EINVAL').toBeTruthy();
+        expect('code' in err && err.code === 'InvalidError').toBeTruthy();
         expect(err.message).contains("`key` must be specified as a non-empty string.");
       }
     }
@@ -57,12 +57,13 @@ describe('FileLockError', () => {
       );
     }
     catch (err) {
-      expect(err).instanceOf(AlreadyLocked);
+      expect(err).instanceOf(LockAcquisitionTimeout);
       expect(err).toMatchObject({
-        code: 'EALREADYLOCKED',
+        code: 'AcquisitionTimeout',
         key,
-        reason: "ExistingLock",
+        reason: "LockInProgress",
         message: "The `lock file` already exists.",
+        timeoutMs: 100,
       });
     }
     finally {
@@ -89,12 +90,12 @@ describe('FileLockError', () => {
       await Promise.all([a, b]);
     }
     catch (err) {
-      expect(err).instanceOf(AlreadyLocked);
+      expect(err).instanceOf(LockAcquisitionTimeout);
       expect(err).toMatchObject({
-        code: 'EALREADYLOCKED',
+        code: 'AcquisitionTimeout',
         key,
-        reason: "ExistingLock",
-        message: "Failed to acquire the lock because the 'testKey' is already locked.",
+        reason: "LockInProgress",
+        message: "Timeout while waiting for the completion of requests with the same key.",
       });
     }
     finally {
@@ -116,7 +117,7 @@ describe('FileLockError', () => {
       });
     } catch (err) {
       expect(err).toMatchObject({
-        code: 'EDEADLK',
+        code: 'Deadlock',
         key,
       });
       expect(err).instanceOf(DeadlockDetected);
@@ -138,7 +139,7 @@ describe('FileLockError', () => {
       });
     } catch (err) {
       expect(err).toMatchObject({
-        code: 'EDEADLK',
+        code: 'Deadlock',
         key: key1,
       });
       expect(err).instanceOf(DeadlockDetected);
@@ -163,7 +164,7 @@ describe('FileLockError', () => {
     }
     catch (err) {
       expect(err).toMatchObject({
-        code: 'EDEADLK',
+        code: 'Deadlock',
         key,
       });
       expect(err).instanceOf(DeadlockDetected);
@@ -222,7 +223,7 @@ describe('FileLockError', () => {
           // Since the heartbeat causes an error, wait at least one second.
           await sleepAsync(1001);
           expect(monitor.cancelled).toBeTruthy();
-          expect(monitor.reason).toBe('ECOMPROMISED');
+          expect(monitor.reason).toBe('LockCompromised');
         }
         finally {
           callbackCompleted('Completed');
@@ -231,11 +232,11 @@ describe('FileLockError', () => {
       (err) => {
         expect(err).instanceOf(ReleaseFailed);
         expect(err).toMatchObject({
-          code: "ERELEASE",
+          code: "ReleaseFailed",
           key,
           message: "Processing is interrupted because the lock release or lock counter decrement failed.",
           causes: [{
-            code: "ECOMPROMISED",
+            code: "LockCompromised",
             key,
             path: getLockMetaPath(key),
             reason: "[VERIFY] The `lock file` was overwritten by another lock.",
@@ -277,7 +278,7 @@ describe('FileLockError', () => {
               setLockMeta(key, meta);
               await sleepAsync(1100);
               expect(monitor2.cancelled).toBeTruthy();
-              expect(monitor2.reason).toBe('ECOMPROMISED');
+              expect(monitor2.reason).toBe('LockCompromised');
               if (++completedCallbacks >= 2) callbackCompleted('Completed.');
             },
             {ttlMs: 2000, allowReentry: true}
@@ -286,14 +287,14 @@ describe('FileLockError', () => {
         }
         finally {
           expect(monitor.cancelled).toBeTruthy();
-          expect(monitor.reason).toBe('ECOMPROMISED');
+          expect(monitor.reason).toBe('LockCompromised');
           if (++completedCallbacks >= 2) callbackCompleted('Completed.');
         }
       },
       (err) => {
         expect(err).instanceOf(LockCompromised);
         expect(err).toMatchObject({
-          code: "ECOMPROMISED",
+          code: "LockCompromised",
           message: "The lock was compromised during the locking process.",
           key,
           path: getLockMetaPath(key),
@@ -321,13 +322,13 @@ describe('FileLockError', () => {
         expect(monitor.cancelled).toBeFalsy();
         await sleepAsync(1000);
         expect(monitor.cancelled).toBeTruthy();
-        expect(monitor.reason).toBe('ETTLEXCEEDED');
+        expect(monitor.reason).toBe('TtlExceeded');
         callbackCompleted('Completed.')
       },
       (err) => {
         expect(err).instanceOf(TTLExceeded);
         expect(err).toMatchObject({
-          code: "ETTLEXCEEDED",
+          code: "TtlExceeded",
           message: `The maximum processing time(${options.ttlMs} milliseconds) while locked has been exceeded.`,
         })
       }
@@ -348,8 +349,8 @@ describe('FileLockError', () => {
     testNoParamsError(TTLExceeded, 'The maximum processing time(options.ttlMs milliseconds) while locked has been exceeded.');
   });
 
-  it("Instantiating an error class without parameters results in the default message.(AlreadyLocked).", () => {
-    testNoParamsError(AlreadyLocked , "Failed to acquire the lock because the 'key' is already locked.");
+  it("Instantiating an error class without parameters results in the default message.(LockAcquisitionTimeout).", () => {
+    testNoParamsError(LockAcquisitionTimeout , "The lock could not be acquired within the specified timeout.");
   });
 
   it("Instantiating an error class without parameters results in the default message.(InvalidOptions).", () => {
@@ -381,8 +382,8 @@ describe('FileLockError', () => {
     testNoParamsError(InvalidOptions, "The specified options contains values of invalid types.", { name: "PARAM"});
   });
   
-  it("Instantiating an error class without parameters results in the default message.(PendingLocksExceeded).", () => {
-    testNoParamsError(PendingLocksExceeded, "The number of pending lock requests exceeds the allowable limit.");
+  it("Instantiating an error class without parameters results in the default message.(LockRequestsExceeded).", () => {
+    testNoParamsError(LockRequestsExceeded, "The number of lock requests exceeds the allowable limit.");
   });
 
   it("If an error occurs in the lock callback, that error can be caught.", async () => {
@@ -485,7 +486,7 @@ describe('FileLockError', () => {
     catch (err) { // EREENTLOCK
       expect(err).instanceOf(ReleaseFailed);
       expect(err).toMatchObject({
-        code: "ERELEASE", 
+        code: "ReleaseFailed", 
         key,
         message: "Processing is interrupted because the lock release or lock counter decrement failed.",
         causes: [{
@@ -527,7 +528,7 @@ describe('FileLockError', () => {
     catch (err) {
       expect(err).instanceOf(FileLockError);
       expect(err).toMatchObject({
-        code:     "EIO",
+        code:     "FileIoError",
         key,
         message:  "Failed to add the lock request to `lock sharer directory`.",
         causes: [{
@@ -570,7 +571,7 @@ describe('FileLockError', () => {
         causes: [cause2]
       };
       expect(err).toMatchObject({
-        code: "EIO",
+        code: "FileIoError",
         key,
         message: "Failed to acquire the lock due to a file I/O error.",
         causes: [cause],
@@ -596,14 +597,15 @@ describe('FileLockError', () => {
       await Promise.all(pr);
     }
     catch (err) {
-      expect(err).instanceOf(AlreadyLocked);
+      expect(err).instanceOf(LockAcquisitionTimeout);
       expect(err).toMatchObject({
-        code: "EALREADYLOCKED",
+        code: "AcquisitionTimeout",
         key,
-        message: "Failed to acquire the lock because the 'timout_in_queue' is already locked.",
+        message: "Timeout while waiting for the completion of requests with the same key.",
+        reason: "LockInProgress",
+        timeoutMs: 100, 
         cause: {
-          code: "EQUEUETIMEOUT",
-          key,
+          queueType: 'regular',
           message: "Queue wait timeout.",
         }
       })

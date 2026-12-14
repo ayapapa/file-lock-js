@@ -6,7 +6,7 @@
 
 # Class: FileLockError
 
-Defined in: [src/lib/FileLockErrors.ts:9](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/FileLockErrors.ts#L9)
+Defined in: [src/lib/FileLockErrors.ts:9](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/FileLockErrors.ts#L9)
 
 Basic lock handling error.
 
@@ -24,7 +24,7 @@ Basic lock handling error.
 
 > **new FileLockError**(`msg`, `params?`): `FileLockError`
 
-Defined in: [src/lib/FileLockErrors.ts:17](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/FileLockErrors.ts#L17)
+Defined in: [src/lib/FileLockErrors.ts:17](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/FileLockErrors.ts#L17)
 
 Constructor.
 
@@ -39,16 +39,18 @@ Error message.
 ##### params?
 
 Parameters.
-- code: `FileLockErrorCode` Error code.
-- props: `LockErrorProps`  Additional   properties.
 
 ###### code
 
 [`FileLockErrorCode`](../type-aliases/FileLockErrorCode.md)
 
+Error code.
+
 ###### props?
 
 [`LockErrorProps`](../type-aliases/LockErrorProps.md)
+
+Additional properties.
 
 #### Returns
 
@@ -74,9 +76,9 @@ Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:26
 
 ### code
 
-> **code**: `string` = `'ELOCK'`
+> **code**: `string` = `'LockError'`
 
-Defined in: [src/lib/LockBaseErrors.ts:12](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/LockBaseErrors.ts#L12)
+Defined in: [src/lib/LockBaseErrors.ts:12](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/LockBaseErrors.ts#L12)
 
 #### Inherited from
 
@@ -216,7 +218,7 @@ a();
 
 > `static` **lockFailedDueToHistory**(`history`, `causes`): `FileLockError`
 
-Defined in: [src/lib/FileLockErrors.ts:52](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/FileLockErrors.ts#L52)
+Defined in: [src/lib/FileLockErrors.ts:52](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/FileLockErrors.ts#L52)
 
 Create a lock acquisition errors caused by history file analysis errors.
  *

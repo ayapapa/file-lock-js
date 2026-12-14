@@ -1,17 +1,19 @@
 /** Basic user options. */
 export interface LockBaseOptions {
   /** 
-   * Maximum wait time (in seconds) to acquire the lock. <br>
-   *  Cannot be used with `timeoutMs`; it is internally converted to `timeoutMs`. The default and minimum values ​​are the same as those for `timeoutMs`.
+   * Maximum amount of time, in seconds, to wait for the lock to be acquired.
+   * Cannot be used with `timeoutMs`; it is internally converted to `timeoutMs`. The default and minimum values ​​are the same as those for `timeoutMs`.
    */
   timeoutSec?: number;
 
   /**
-   * Maximum wait time to acquire the lock [milliseconds]. <br>
+   * Maximum amount of time, in milliseconds, to wait for the lock to be acquired.
    * Cannot be used with `timeoutSec`. <br>
-   * `0` does not wait for the preceding unlock. 
    * The minimum value is `0`; if a value lower than this is specified, this minimum value is used.
    * Default is `5000`.
+   * **Note: If the lock cannot be acquired within the specified time, a {@link LockAcquisitionTimeout} error is raised. 
+   * However, the timeout check and error notification may occur later than the specified time 
+   * due to system load, event-loop activity, queue conditions, or other factors.**
    */
   timeoutMs?: number;
 

@@ -107,9 +107,9 @@ export function createFileLock(config?: FileLockConfig): FileLockClass {
      * @param onLockFn  Callback function to execute while the lock is held.
      *                  Both synchronous and asynchronous functions can be specified.
      * @param options   Lock options.
-     * @return A Promise that resolves with the return value of onLockFn.
+     * @returns A Promise that resolves with the return value of onLockFn.
      * @throws {@link InvalidOptions} Invalid options.
-     * @throws {@link AlreadyLocked}  Failed to acquire the lock within the specified time. See {@link FileLockOptions}'s `timeoutMs`.
+     * @throws {@link LockAcquisitionTimeout}  Failed to acquire the lock within the specified time. See {@link FileLockOptions}'s `timeoutMs`.
      * @throws {@link TTLExceeded}  Failed to release the lock within the specified time. See {@link FileLockOptions}'s`ttlMs`.
      * @throws {@link DeadlockDetected} A deadlock has been detected. See {@link FileLockOptions}'s `allowReentry`.
      * @throws {@link LockDirectoryCreationFailed} Failed to create the `lock directory`.

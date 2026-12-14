@@ -6,7 +6,7 @@
 
 # Interface: FileLockHistoryInfo
 
-Defined in: src/lib/FileLockClass.ts:9
+Defined in: [src/lib/FileLockClass.ts:9](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/FileLockClass.ts#L9)
 
 History informations.
 
@@ -16,7 +16,7 @@ History informations.
 
 > **historyEnabled**: `boolean`
 
-Defined in: src/lib/FileLockClass.ts:10
+Defined in: [src/lib/FileLockClass.ts:10](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/FileLockClass.ts#L10)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: src/lib/FileLockClass.ts:10
 
 > **historyId**: `string`
 
-Defined in: src/lib/FileLockClass.ts:11
+Defined in: [src/lib/FileLockClass.ts:11](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/FileLockClass.ts#L11)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: src/lib/FileLockClass.ts:11
 
 > **historyPath**: `string`
 
-Defined in: src/lib/FileLockClass.ts:12
+Defined in: [src/lib/FileLockClass.ts:12](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/FileLockClass.ts#L12)
 
 ***
 
@@ -40,4 +40,4 @@ Defined in: src/lib/FileLockClass.ts:12
 
 > **processId**: `number`
 
-Defined in: src/lib/FileLockClass.ts:13
+Defined in: [src/lib/FileLockClass.ts:13](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/FileLockClass.ts#L13)

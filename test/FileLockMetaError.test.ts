@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sleepAsync, getLockMeta, setLockMeta, removeLockFiles, getLockMetaPath, TestLock  } from './FileLockTestCommon.ts';
-import { AlreadyLocked, FileLock, type FileLockConfig, } from '../src/index.ts';
+import { LockAcquisitionTimeout, FileLock, type FileLockConfig, } from '../src/index.ts';
 
 let orgConfig: FileLockConfig;
 beforeEach(() => {
@@ -33,17 +33,17 @@ describe('FileLock', () => {
         { timeoutMs: 0 }// ttlMs: 1000 }
       );
     } catch (err) {
-      expect(err).instanceOf(AlreadyLocked);
+      expect(err).instanceOf(LockAcquisitionTimeout);
       const invalidProps = {} as Record<string, unknown>;
       invalidProps[target] = mt[target];
 
       const matchObj = {
-        code: "EALREADYLOCKED",
+        code: "AcquisitionTimeout",
         key,
         reason: "InvalidMetadata",
         message: "The `lock file` already exists, but its metadata is invalid.",
         causes: [{
-          code: "ECOMPROMISED",
+          code: "LockCompromised",
           key,
           invalidProps,
           path: getLockMetaPath(key),

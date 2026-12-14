@@ -37,10 +37,11 @@ interface QueueItem<T> {
 export abstract class AsyncQueueBase {
 
 	readonly #queue: QueueItem<unknown>[] = [];
-	readonly #id: string;
+	//readonly #id: string;
+	readonly #timoutError: unknown;
 
 	/** Id of this queue. */
-	public get id(): string { return this.#id; }
+	//public get id(): string { return this.#id; }
 
 	/** Number of queued entries. */
 	public get numberOfQueued(): number { 
@@ -52,10 +53,12 @@ export abstract class AsyncQueueBase {
 
 	/**
 	 * Constructor for the asynchronous task queue.
-	 * @param id 
+	 * param id - Queue ID.
+	 * @param timoutError - An error object thrown when a timeout occurs.
 	 */
-	public constructor(id: string) {
-		this.#id = id;
+	public constructor(/*id: string, */timoutError: unknown) {
+		//this.#id = id;
+		this.#timoutError = timoutError;
 	}
 
 	/** 
@@ -63,8 +66,9 @@ export abstract class AsyncQueueBase {
 	 * Added tasks are executed sequentially.
 	 * @param request Request.
 	 * @param timerInfo Information on the maximum wait time for tasks.
+	 * @param "timerInfo.timeout"	Maximum time allowed in the queue.
 	 */
-	public async enqueue<T>(request: QueueRequest<T>, timerInfo: { timeout: number, reason: unknown }): Promise<T> {
+	public async enqueue<T>(request: QueueRequest<T>, timerInfo: { timeout: number }): Promise<T> {
 		const start = Date.now();
 		return new Promise<T>((resolve, reject) => {
 			const item = {
@@ -73,11 +77,11 @@ export abstract class AsyncQueueBase {
 				reject,
 				enqueuedAt: start,
 				timeout: timerInfo.timeout,
-				reason: timerInfo.reason,
+				reason: this.#timoutError,
 				timer: setTimeout(() => {
 					const index = this.#queue.indexOf(item);
 					(index !== -1) &&	this.#queue.splice(index, 1);
-					reject(timerInfo.reason);
+					reject(this.#timoutError);
 				}, timerInfo.timeout),
 			}
 			this.#push(item);
@@ -106,9 +110,11 @@ export abstract class AsyncQueueBase {
 		const item = this.#queue.shift();
 		if (!item) return;
 		this._startTask();
+		item.timer != null && clearTimeout(item.timer);
 		try {
 			await this._execTask(item);
-		} finally {
+		}
+		finally {
 			this._completeTask();
 			void this._processNext();
 		}
@@ -126,10 +132,10 @@ export abstract class AsyncQueueBase {
 	 */
 	protected async _execTask<T>(item: QueueItem<T>): Promise<void> {
 		try {
-			item.timer != null && clearTimeout(item.timer);
 			const result = await this._execTaskInternal(item);
 			item.resolve(result);
-		} catch (error) {
+		}
+		catch (error) {
 			item.reject(error);
 		}
 	}
@@ -162,11 +168,13 @@ export class AsyncQueue extends AsyncQueueBase {
 
 	/**
 	 * Constructor for the asynchronous task queue.
-	 * @param id 
+	 * param id	- Queue ID.
+	 * @param timoutError 	- An error object thrown when a timeout occurs.
+	 * @param parallelQueue - A queue used for concurrency control.
 	 */
-	public constructor(id: string, parallelQueue?: ParallelAsyncQueue) {
-		super(id);
-		this.#parallelQueue = parallelQueue;// ?? new ParallelAsyncQueue('ParallelQueue', 1);
+	public constructor(/*id: string, */timoutError: unknown, parallelQueue?: ParallelAsyncQueue) {
+		super(/*id, */timoutError);
+		this.#parallelQueue = parallelQueue;
 	}
 
 	protected override _startTask(): void {
@@ -183,9 +191,8 @@ export class AsyncQueue extends AsyncQueueBase {
 
 	protected async _execTaskInternal<T>(item: QueueItem<T>): Promise<T> {
 		if (this.#parallelQueue) {
-			const timeout = item.timeout - (Date.now() - item.enqueuedAt);
-			return await this.#parallelQueue.enqueue(item.request, {
-				 timeout, reason: item.reason });
+			const timeout = Math.max(item.timeout - (Date.now() - item.enqueuedAt), 0);
+			return await this.#parallelQueue.enqueue(item.request, { timeout });
 		}
 		return await item.request.task(item.request.id);
 	}
@@ -204,11 +211,12 @@ export class ParallelAsyncQueue extends AsyncQueueBase {
 
 	/**
 	 * Constructor for the asynchronous task queue.
-	 * @param id 
-	 * @param maxConcurrency 
+	 * param id	- Queue ID.
+	 * @param maxConcurrency	- Maximum number of concurrent executions.
+	 * @param timoutError 		- An error object thrown when a timeout occurs.
 	 */
-	public constructor(id: string, maxConcurrency: number) {
-		super(id);
+	public constructor(/*id: string, */maxConcurrency: number, timoutError: unknown) {
+		super(/*id, */timoutError);
 		this.#maxConcurrency = maxConcurrency;
 	}
 
@@ -232,3 +240,4 @@ export class ParallelAsyncQueue extends AsyncQueueBase {
 	}
 
 }
+

@@ -6,50 +6,31 @@
 
 # Class: QueueWaitTimeout
 
-Defined in: [src/lib/LockBaseErrors.ts:190](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/LockBaseErrors.ts#L190)
+Defined in: [src/lib/QueueManager.ts:252](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/QueueManager.ts#L252)
 
 Queue wait time timeout error.
 
 ## Extends
 
-- [`LockError`](LockError.md)
+- `Error`
 
 ## Constructors
 
 ### Constructor
 
-> **new QueueWaitTimeout**(`msg?`, `params?`): `QueueWaitTimeout`
+> **new QueueWaitTimeout**(`type`): `QueueWaitTimeout`
 
-Defined in: [src/lib/LockBaseErrors.ts:199](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/LockBaseErrors.ts#L199)
+Defined in: [src/lib/QueueManager.ts:259](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/QueueManager.ts#L259)
 
 Constructor.
 
 #### Parameters
 
-##### msg?
+##### type
 
-`string`
+[`QueueType`](../type-aliases/QueueType.md) \| `"execution"`
 
-Error message.
-
-##### params?
-
-Parameters.
-- timeoutMs: `number`  Maximum wait time to acquire a lock (in milliseconds).
-- key: `string`  `lock key`. 
-- props: `LockErrorProps`  Additional properties.
-
-###### key
-
-`string`
-
-###### props?
-
-[`LockErrorProps`](../type-aliases/LockErrorProps.md)
-
-###### timeoutMs
-
-`number`
+Type of queue.
 
 #### Returns
 
@@ -57,7 +38,7 @@ Parameters.
 
 #### Overrides
 
-[`LockError`](LockError.md).[`constructor`](LockError.md#constructor)
+`Error.constructor`
 
 ## Properties
 
@@ -69,19 +50,7 @@ Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:26
 
 #### Inherited from
 
-[`LockError`](LockError.md).[`cause`](LockError.md#cause)
-
-***
-
-### code
-
-> **code**: `string` = `'ELOCK'`
-
-Defined in: [src/lib/LockBaseErrors.ts:12](https://github.com/ayapapa/file-lock-js/blob/81900db0ab8fc276345e10ea6888f2d4c94cf229/src/lib/LockBaseErrors.ts#L12)
-
-#### Inherited from
-
-[`LockError`](LockError.md).[`code`](LockError.md#code)
+`Error.cause`
 
 ***
 
@@ -93,7 +62,7 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1077
 
 #### Inherited from
 
-[`LockError`](LockError.md).[`message`](LockError.md#message)
+`Error.message`
 
 ***
 
@@ -105,7 +74,17 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1076
 
 #### Inherited from
 
-[`LockError`](LockError.md).[`name`](LockError.md#name)
+`Error.name`
+
+***
+
+### queueType
+
+> **queueType**: [`QueueType`](../type-aliases/QueueType.md) \| `"execution"`
+
+Defined in: [src/lib/QueueManager.ts:254](https://github.com/ayapapa/file-lock-js/blob/cc76be286a8f6849d5f14ca9f9da37d06ac66b42/src/lib/QueueManager.ts#L254)
+
+Maximum number of reauests.
 
 ***
 
@@ -117,7 +96,7 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1078
 
 #### Inherited from
 
-[`LockError`](LockError.md).[`stack`](LockError.md#stack)
+`Error.stack`
 
 ***
 
@@ -139,7 +118,7 @@ not capture any frames.
 
 #### Inherited from
 
-[`LockError`](LockError.md).[`stackTraceLimit`](LockError.md#stacktracelimit)
+`Error.stackTraceLimit`
 
 ## Methods
 
@@ -209,7 +188,7 @@ a();
 
 #### Inherited from
 
-[`LockError`](LockError.md).[`captureStackTrace`](LockError.md#capturestacktrace)
+`Error.captureStackTrace`
 
 ***
 
@@ -239,4 +218,4 @@ https://v8.dev/docs/stack-trace-api#customizing-stack-traces
 
 #### Inherited from
 
-[`LockError`](LockError.md).[`prepareStackTrace`](LockError.md#preparestacktrace)
+`Error.prepareStackTrace`
