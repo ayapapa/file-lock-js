@@ -37,11 +37,7 @@ interface QueueItem<T> {
 export abstract class AsyncQueueBase {
 
 	readonly #queue: QueueItem<unknown>[] = [];
-	//readonly #id: string;
 	readonly #timoutError: unknown;
-
-	/** Id of this queue. */
-	//public get id(): string { return this.#id; }
 
 	/** Number of queued entries. */
 	public get numberOfQueued(): number { 

@@ -53,11 +53,6 @@ export interface QueueRequest<T> extends Request<T> {
 interface Queue {
   /** Queue. */
   queue: AsyncQueueBase,
-  /** 
-   * The unique identifier for the queue. 
-   * It is the same as the request ID.
-   */
-  //id: string; // ★★不要だね、これ
   /** Type of the queue. */
   type: QueueType;
   /** Add a request to the queue. */
@@ -73,8 +68,6 @@ interface Queue {
 export interface TimerInfo {
   /** Timeout millisecconds. */
   timeout: number; 
-  /** An error class instance to be thrown upon timeout.*/
-  //reason: unknown;
 }
 
 /**

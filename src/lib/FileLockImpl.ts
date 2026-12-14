@@ -18,20 +18,14 @@ import { type FileLockMeta } from './FileLockMeta.ts'
 import { LockAcquisitionTimeout, InvalidConfiguration, InvalidOptions, ReleaseFailed } from './LockBaseErrors.ts';
 import { ExponentialDelay, FixedDelay, retry  } from './RetryDelay.ts';
 
-/**
- * Definition of required properties for the FileLockConfig.
- */
+/** Definition of required properties for the FileLockConfig. */
 export type FileLockRequiredConfig = Required<Omit<FileLockConfig, 'lockDirectory'>> & Pick<FileLockConfig, 'lockDirectory'>
 
-/**
- * Definition of required numeric properties of the FileLockOtions.
- */
+/** Definition of required numeric properties of the FileLockOtions. */
 export type FileLockRequiredNumericOptions = Pick<FileLockRequiredOptions, 
   'pollIntervalMs' | 'heartbeatIntervalMs' | 'heartbeatTtlMs' | 'heartbeatRetryIntervalMs' | 'retriesOnIoErr' | 'retryIoIntervalMs'> & LockBaseRequiredNumericOptions;
 
-  /**
- * Definition of required properties for the FileLockOtions.
- */
+/** Definition of required properties for the FileLockOtions. */
 export type FileLockRequiredOptions = Required<Pick<FileLockOptions, 
   'pollIntervalMs' | 'heartbeatIntervalMs' | 'heartbeatTtlMs' | 'heartbeatRetryIntervalMs' | 'retriesOnIoErr' | 'retryIoIntervalMs'>> & LockBaseRequiredOptions;
 
@@ -41,10 +35,7 @@ export type FileLockRequiredOptions = Required<Pick<FileLockOptions,
  */
 type AllOptions = AllOptionsT<FileLockAllOptions, FileLockImplState>;
 
-/**
- * @ internal
- * The options actually used within FileLockOptions. 
- */
+/** @ internal The options actually used within FileLockOptions. */
 type FileLockAllOptions = FileLockRequiredOptions & Pick<FileLockOptions, 'invalidTtlMs'>;
 
 /** @internal */
@@ -56,9 +47,7 @@ type Ticket = { confirm: (meta: FileLockMeta) => Promise<void>, release: () => P
 /** @internal */
 type TryResult = { locked: boolean, reason: string, cause?: unknown };
 
-/**
- * Definition of default values ​​for FileLockOtions.
- */
+/** Definition of default values ​​for FileLockOtions. */
 export const defaultFileLockOptions : Readonly<FileLockRequiredOptions> = {
   ...LockBase._defaultLockBaseOptions,
   pollIntervalMs:           100,
@@ -69,9 +58,7 @@ export const defaultFileLockOptions : Readonly<FileLockRequiredOptions> = {
   retryIoIntervalMs:        100,
 };
 
-/**
- * Default values ​​for FileLockConfig. 
- */
+/** Default values ​​for FileLockConfig. */
 export const defaultFileLockConfig: Readonly<FileLockRequiredConfig> = {
   ...LockBase._defaultLockBaseConfig,
   cache:              true,
@@ -83,9 +70,7 @@ export const defaultFileLockConfig: Readonly<FileLockRequiredConfig> = {
   _maxHistoryFiles:    100,
 };
 
-/**
- * Definition of the minimum value for required numeric properties of the FileLockOtions.
- */
+/** Definition of the minimum value for required numeric properties of the FileLockOtions. */
 export const minimumFileLockOptions: Readonly<FileLockRequiredNumericOptions> = {
   ...LockBase._minimumLockBaseOptions,
   pollIntervalMs:           100,
@@ -141,61 +126,35 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
     /** Get `lock directory` */
     public static get lockDir(): Readonly<string> { return FileLockImpl.#lockDir; }
 
-    /** 
-     * @internal
-     * Current configurations.
-     */
+    /** @internal Current configurations. */
     protected static override get _config(): Readonly<FileLockRequiredConfig> { 
       return this._copyConfig(this.#config);
     }
 
-    /**
-     * @internal
-     * FileLock instance cache associated with a key. 
-     */
+    /** @internal FileLock instance cache associated with a key. */
     static #cache: Cache<string, FileLockImpl> | null;
 
-    /** 
-     * @internal
-     * Current configurations.
-     */
+    /** @internal Current configurations. */
     static #config: FileLockRequiredConfig = FileLockImpl._copyConfig(defaultFileLockConfig);
   
-    /**
-     * @internal
-     * The history file name.
-     */
+    /** @internal The history file name. */
     static readonly #historyId = DateFormatter.format(new Date(), "yyyyMMdd-HHmmss.fff") + '-' + crypto.randomUUID().slice(0, 12);
 
-    /**
-     * @internal
-     */
+    /** @internal */
     static #initialized: boolean = false;
 
-    /**
-     * @internal
-     * The `lock directory` path.
-     */
+    /** @internal The `lock directory` path. */
     static get #lockDir(): string { return FileLockImpl.#getLockDirPath(); };
 
-    /**
-     * @internal
-     * The history directory path.
-     */
+    /** @internal The history directory path. */
     static get #historyDir(): string {
       return path.join(FileLockImpl.#lockDir, 'history');
     }
 
-    /**
-     * @internal
-     * The history file name.
-     */
+    /** @internal The history file name. */
     static get #historyName() { return `${FileLockImpl.#historyId}.json`; }
 
-    /**
-     * @internal
-     * The history file path.
-     */
+    /** @internal The history file path. */
     static get #historyPath(): string {
       return path.join(FileLockImpl.#historyDir, FileLockImpl.#historyName);
     };
@@ -301,10 +260,7 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
       return lock;
     }
     
-    /**
-     * @internal
-     * Get a directory path for storing files containing lock information.
-     */
+    /** @internal Get a directory path for storing files containing lock information. */
     static #getLockDirPath() {
       const existsDir = (name: string): boolean => {
         let stat;
@@ -345,10 +301,7 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
       return dir;
     }
 
-    /** 
-     * @internal
-     * Initialize.
-     */
+    /** @internal Initialize. */
     static #initialize(): void {
       if (!FileLockImpl.#initialized) {
         FileLockImpl.#initialized = true;
@@ -369,35 +322,21 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
     }
 
 
-    /**
-     * @internal
-     * Heartbeat timer id 
-     */
+    /** @internal Heartbeat timer id */
     #heartbeatTimer: NodeJS.Timeout | null = null;
 
-    /**
-     * @internal
-     * Whether or not a heartbeat update is in progress.
-     */
+    /** @internal Whether or not a heartbeat update is in progress. */
     #heatbeatUpdating = false;
 
-    /**
-     * @internal
-     * Latest heartbeat update time.
-     */
+    /** @internal Latest heartbeat update time. */
     #heartbeatExpiresAt: number = 0;
 
-    /** 
-     * @internal
-     * Current configurations.
-     */
+    /** @internal Current configurations. */
     protected override get _config(): Readonly<FileLockRequiredConfig> { 
       return FileLockImpl._config;
     }
 
-    /**
-     * @internal
-     */
+    /** @internal */
     protected get _isALiveHeartbeatTimer() {
       return this.#heartbeatTimer != null;
     }
@@ -414,10 +353,7 @@ export function createFileLockImpl(config?: FileLockConfig): FileLockClass {
       return process.platform === 'win32' ? p.toUpperCase() : p;
     }
 
-    /**
-     * @internal
-     *  Logger.
-     */
+    /** @internal  Logger. */
     protected override get _logger(): Required<LogProvider> {
       ENSURE_DEBUG(FileLockImpl.#config.logger.fatal != null, 'logger ha no fatal-method.', FileLockError, { code: 'InvalidError' });
       return FileLockImpl.#config.logger as Required<LogProvider>;

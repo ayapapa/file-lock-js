@@ -617,9 +617,6 @@ export abstract class LockBase <O extends LockBaseRequiredOptions = LockBaseRequ
    * @internal
    * Add a lock request (callback) to the queue. 
    */
-  // 受付キューのタイムアウトー＞既にロックされているから、タイムアウト（LockAcquisitionTimeout？）　タイムアウトエラーで、理由は、同キー解除待ち（LockAcquisitionTimeout）
-  // 実行キューのタイムアウトー＞ロック取得タイムアウト、、別ロックが処理中でロック取得できなかった。
-  // ★★★結論！　LockAcquisitionTimeout　改め ロック取得タイムアウト、そして、その理由(cause)に、受付キュー内タイムアウト、あるいは、実行キュー内タイムアウト、ネストキュー内タイムアウト、、、となる。
   async #enqueue<T>(cb: () => Promise<T>, options: AllOptions<O, I>): Promise<T> {
     REQUIRE_DEBUG(this._config.queueManager !== undefined, 'queueManager is undefined!', LockError, { code: 'InvalidError' });
     options._queueId = this.#getQueueId(options);
